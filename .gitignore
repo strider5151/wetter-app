@@ -1,0 +1,6 @@
+.claude/
+.env
+*.key
+*.pem
+Thumbs.db
+desktop.ini
