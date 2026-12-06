@@ -42,3 +42,22 @@ Alle Fotos sind auf 900 × 1600 px zugeschnitten. Lichtstimmung im Dateinamen: 0
 | lighthouse-1.jpg | https://www.pexels.com/photo/35363042/ |
 | lighthouse-2.jpg | https://www.pexels.com/photo/4195984/ |
 | lighthouse-3.jpg | https://www.pexels.com/photo/35109032/ |
+
+# Figurfotos (fig/)
+
+Pexels, freigestellt (ganze Person, automatische Segmentierung). Keine Bearbeitung der Kleidung.
+
+| Datei | Pexels-Foto |
+|---|---|
+| p1a.webp | https://www.pexels.com/photo/941736/ |
+| p2a.webp | https://www.pexels.com/photo/15889933/ |
+| p2b.webp | https://www.pexels.com/photo/2567959/ |
+| p3a.webp | https://www.pexels.com/photo/9896898/ |
+| p3w.webp | https://www.pexels.com/photo/6128582/ |
+| p4a.webp | https://www.pexels.com/photo/11056143/ |
+| p5a.webp | https://www.pexels.com/photo/11941526/ |
+| p6a.webp | https://www.pexels.com/photo/9958539/ |
+| p6b.webp | https://www.pexels.com/photo/2072583/ |
+| p7a.webp | https://www.pexels.com/photo/18497727/ |
+| p7b.webp | https://www.pexels.com/photo/8908750/ |
+| p8a.webp | https://www.pexels.com/photo/1686861/ |
