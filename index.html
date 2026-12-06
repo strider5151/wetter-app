@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 4.1 vom 06.12.2026 -->
+<!-- Wetter – Version 4.2 vom 06.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -977,7 +977,7 @@ if(/[?&]dbg/.test(location.search))window.__Wx=Wx;
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'4.1',
+  version:'4.2',
   datum:'06.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
   homeAfterMin:3,        // nach so vielen Minuten ohne Bedienung zurück zur Startseite
@@ -1970,6 +1970,19 @@ function idleHome(){
   PAGES[0].scrollTop=0;
 }
 setInterval(idleHome,10000);
+/* Neue Version erkennen: index.html ohne Zwischenspeicher laden, bei höherer Versionsnummer neu laden (einmal pro Version) */
+async function checkUpdate(){
+  try{
+    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=/version:'([\d.]+)'/.exec(await r.text());if(!m||m[1]===VERSION)return;
+    if(sessionStorage.getItem('wx2.reload')===m[1])return;
+    sessionStorage.setItem('wx2.reload',m[1]);
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update();
+    location.reload();
+  }catch(e){}
+}
+setTimeout(checkUpdate,2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
 
 /* ---------- Offline-Speicher (Service Worker) ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){

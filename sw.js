@@ -1,7 +1,7 @@
 /* Offline-Speicher für die Wetter-App.
    Seite: erst aus dem Netz (damit Updates sofort ankommen), sonst aus dem Speicher.
    Icons, Manifest und Hintergrundfotos: aus dem Speicher (Fotos werden beim ersten Anzeigen gemerkt). Wetterdaten laufen nicht über diesen Speicher, die App puffert sie selbst. */
-const CACHE = 'wetter-v4.1';
+const CACHE = 'wetter-v4.2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => {
+    e.respondWith(fetch(new Request(e.request.url, { cache: 'no-store' })).then(r => {
       const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r;
     }).catch(() => caches.match('./index.html')));
     return;
