@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 4.0 vom 06.12.2026, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 4.0 vom 06.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -44,12 +44,23 @@
 - Farbtyp wählt unter den Motiven eines Outfits das mit der passendsten Kleidungsfarbe (Auto = Jahreszeit)
 - Aufnahmeort des Hintergrundfotos unten links auf der Startseite (`PLACES`, nur gesicherte Angaben)
 
+## Arbeitsnotizen
+
+- Chronik 06.12.2026: 3.5 Winter ohne Schnee und mehr Fotos, 3.6 Animationsmodus (`Wx`), 3.7 Dashboard-Startseite (`renderDash`), 3.8 Wetterfotos nur bei passendem Wetter (`TAGS`/`okPhoto`), 3.9 kurzer Frost-Hinweis (nur heute/morgen), 4.0 Jahreszeiten-Farben.
+- Ablauf pro Änderung: Branch `main-5ucefj`, `git pull --rebase origin main`, bei Squash-Merges `git reset --hard origin/main` und mit `--force-with-lease` pushen, PR per `gh api`, Squash-Merge, `CONFIG.version`/`datum`, Kopfkommentar und `sw.js` `CACHE` hochzählen.
+- Tests: Playwright mit lokalem `python3 -m http.server 8791`, Ort per `localStorage` (`wx2.locs` mit `isDefault:true`, `wx2.active`; Werte als JSON, auch `wx2.scene`). Open-Meteo lieferte zeitweise 429 oder war blockiert: Antwort per `page.route('**/api.open-meteo.com/**')` mit erfundenen Daten ersetzen (Felder siehe `url`-Funktion in `loadWeather`). `?dbg` stellt `window.__Wx` bereit (`strike()`, `state()`).
+- Prüfgrößen für die Startseite: 412×880 und 360×700, ohne Scrollen.
+- Neue Hintergrundfotos mit sichtbarem Wetter (Nebel, Schneefall, Regen) in `TAGS` im Scene-Modul eintragen (`<motiv>-<licht>[-<n>]` → `fog|snow|rain`).
+- Nutzerwünsche: kurz und präzise antworten, wenig Text und mehr Symbole in der App, nichts Persönliches im öffentlichen Repo.
+- Unklar: Wenn Nutzer ein Schneebild ohne Schnee sieht, Ort erfragen und Schwelle in `snowOnGround` (1 cm Schneehöhe, 0,3 cm Schneefall/24 h) prüfen.
+
 ## Code-Namen
 
 - `CONFIG` oben im App-Script (Version, Datum, Cache-Minuten, Eis-Zeitfenster, Vorlauf)
 - localStorage: `wx2.locs`, `wx2.active`, `wx2.cache.<id>`, `wx2.scene`, `wx2.light` (auto oder 0–3), `wx2.pic` (auto oder Fotonummer), `wx2.ftype` (auto oder Jahreszeit), `wx2.tab`, `wx2.wake` (Fallback im Speicher)
 - Figur: `FIG` (Motive mit Outfit, Farbe, Pexels-ID), `FTYPES` (Paletten), `figKey`, `ftypeActive`, `renderFig`; Hintergrund: `renderBg`, `fixedLight`, `fixedPick`, `dayPick`, `VAR`/`fileOf` (Scene), `gradeFigure`, `PLACES`, Vorschaubilder `img/t/`
 - Seiten: `PAGES`, `updatePages`, `goPage`, `setCur`, `idleHome`; Markup `.pager > .page[data-pg][data-sec] > .pin`, Symbolleiste `#dots`
+- Neu: `Wx` (Animation), `applyFx`, `modeAnim`, `DEMO`/`DEMOS`, `renderDash`, `SEAS`, `okAnim`/`okPhoto`/`TAGS`; localStorage `wx2.mode` (anim|photo), `wx2.fxq` (full|eco)
 - Module: `Solar`, `Scene` (Foto plus Wetterebene, `light()` wählt die Stimmung), `Figure`; Funktionen: `loadWeather`, `clothing`, `renderHero`, `renderDetails`, `renderHourly`, `renderDaily`, `renderIce`, `renderSun`, `renderPhoto`, `renderSet`, `useGeo`
 - Fenster über Hash: `#orte`, `#jahr`; Einstellungen mit Reitern `#einstellungen`, `#figur`, `#hintergrund` (`SETTABS`, `showSetTab`)
 
