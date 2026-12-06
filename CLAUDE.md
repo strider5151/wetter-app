@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 4.0 vom 06.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 4.1 vom 06.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -21,6 +21,9 @@
 - Testen: `.claude/launch.json` startet `python -m http.server` auf Port 8791, Handybreite 412 px prüfen.
 
 ## Funktionen
+
+- Sonnenfärbung: `#tint` (CSS `--tc`/`--ta`) färbt Foto und Figur nach Sonnenhöhe (`TINT`, `sunTint` in `applyFx`): golden ab ca. 8°, rötlich um 0°, violett bei −5°, weniger bei Bewölkung. Eigene Dämmerungsfotos gibt es zusätzlich (Licht 2).
+- Schnee am Ort: `snowWhy(d)` (Schneehöhe ≥ 3 cm, Schneefall ≥ 0,5 cm in 24 Std. oder Schneecode); der Grund steht im Hintergrund-Reiter neben „Automatisch“. Winterbild ohne Schnee: dort nachsehen, ob ein Foto fest gewählt ist (Automatisch aus).
 
 - Flächenfarben folgen der Jahreszeit des Hintergrundmotivs: `body[data-s=spring|summer|autumn|winter|frost]` setzt `--gs`/`--gd` (Fläche hell/dunkel als RGB), `--base`, `--sh1..3` (Fenster-Verlauf), `--acc`; Zuordnung `SEAS` in `renderScene`. Keine festen Blautöne mehr für Flächen verwenden, immer diese Variablen.
 

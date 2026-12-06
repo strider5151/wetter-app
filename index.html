@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 4.0 vom 06.12.2026 -->
+<!-- Wetter – Version 4.1 vom 06.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -35,6 +35,7 @@ body[data-s=frost]{--gs:44,48,60;--gd:26,30,40;--base:#1c2029;--sh1:#151922;--sh
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden}
+#tint{position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,rgba(var(--tc,255,160,80),calc(var(--ta,0)*.5)) 0%,rgba(var(--tc,255,160,80),var(--ta,0)) 60%,rgba(var(--tc,255,160,80),calc(var(--ta,0)*.75)) 100%);transition:opacity 1s}
 body{
   font-family:"SamsungOne","Samsung Sans","SamsungOneUI",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   color:var(--ink);background:var(--base);min-height:100vh;-webkit-text-size-adjust:100%;
@@ -389,6 +390,7 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
 <div id="scene" aria-hidden="true"></div>
 <div id="fig" aria-hidden="true"><div id="figBox"><img id="figImg" alt="" decoding="async" onerror="this.removeAttribute('src')"><i id="figTint"></i></div></div>
 <div id="wx" aria-hidden="true"></div>
+<div id="tint" aria-hidden="true"></div>
 <canvas id="wxc" aria-hidden="true"></canvas>
 <button id="demoChip" data-act="demoend" hidden></button>
 <div id="scrim" aria-hidden="true"></div>
@@ -975,7 +977,7 @@ if(/[?&]dbg/.test(location.search))window.__Wx=Wx;
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'4.0',
+  version:'4.1',
   datum:'06.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
   homeAfterMin:3,        // nach so vielen Minuten ohne Bedienung zurück zur Startseite
@@ -1150,12 +1152,14 @@ function clothing(d,idx){
 
 /* ---------- Szene (Hintergrund) ---------- */
 let W=null,werr=false;
-function snowOnGround(d){
+/* Schnee am Ort: liefert den Grund als Text, leer = kein Schnee (strenge Schwellen, damit kein Winterbild ohne Schnee erscheint) */
+function snowWhy(d){
   const h=d.hourly,i=currentIdx(d),sd=h.snow_depth&&h.snow_depth[i];
-  if(sd!=null&&sd>=0.01)return true;
-  if(h.snowfall){let s=0;for(let k=Math.max(0,i-24);k<=i;k++)s+=h.snowfall[k]||0;if(s>=0.3)return true;}
-  return isSnowCode(d.current.weather_code);
+  if(sd!=null&&sd>=0.03)return 'Schneehöhe '+Math.round(sd*100)+' cm';
+  if(h.snowfall){let t=0;for(let k=Math.max(0,i-24);k<=i;k++)t+=h.snowfall[k]||0;if(t>=0.5)return 'Schneefall '+t.toFixed(1)+' cm in 24 Std.';}
+  return isSnowCode(d.current.weather_code)?'Schneefall jetzt':'';
 }
+const snowOnGround=d=>!!snowWhy(d);
 /* Animationsmodus (Standard): Fotos ohne sichtbares Wetter, Wetter als Animation darüber. Fotomodus: Fotos mit Wetter wie bisher. */
 const modeAnim=()=>LS.get('wx2.mode','anim')!=='photo';
 let DEMO=null;
@@ -1264,7 +1268,16 @@ function gradeFigure(file){
 }
 let curFile='';
 /* Wetter-Animation (Wx) und Stimmung (Helligkeit, Sättigung) passend zum Wetter */
+/* Färbung zu Sonnenauf- und -untergang: golden, rötlich, violett, wie draußen */
+const TINT=[[10,255,190,100,0],[5,255,180,90,.16],[1,255,140,70,.28],[-2,240,95,70,.32],[-5,150,90,165,.28],[-8,70,70,140,.14],[-11,60,70,130,0]];
+function sunTint(alt,cover){
+  let k=0;while(k<TINT.length-2&&alt<TINT[k+1][0])k++;
+  const a=TINT[k],b=TINT[k+1],t=Math.max(0,Math.min(1,(a[0]-alt)/(a[0]-b[0])));
+  const m=i=>a[i]+(b[i]-a[i])*t;
+  return {c:Math.round(m(1))+','+Math.round(m(2))+','+Math.round(m(3)),a:m(4)*(1-.55*cover)*(alt>a[0]?0:1)};
+}
 function applyFx(env,th){
+  const tn=sunTint(env.alt,env.cover);document.body.style.setProperty('--tc',tn.c);document.body.style.setProperty('--ta',tn.a.toFixed(3));
   const on=env.anim,cv=env.cover,rain=env.precip==='rain'?env.pint:0,snow=env.precip==='snow'?env.pint:0,fog=env.precip==='fog'?1:0,th_=env.thunder?1:0;
   const dayF=Math.max(0,Math.min(1,(env.alt+4)/20));
   let b=1,sa=1;
@@ -1676,7 +1689,7 @@ function renderBg(){
     h+='<div class="card slist">'+sw('fxq',LS.get('wx2.fxq','full')==='eco','Sparsam','Weniger Teilchen und Bilder pro Sekunde, schont den Akku')+'</div>';
     h+='<h2 class="sec">Wetter ausprobieren</h2><div class="chips">'+[['live','Live']].concat(Object.keys(DEMOS).map(k=>[k,DEMOS[k].n])).map(c=>`<button class="${(DEMO||'live')===c[0]?'on':''}" data-act="demo" data-id="${c[0]}">${c[1]}</button>`).join('')+'</div><p class="note" style="margin-top:6px">Zeigt die Animation mit dem gewählten Wetter, bis du die Vorschau beendest.</p>';
   }
-  h+='<h2 class="sec">Hintergrundfotos</h2><div class="card slist">'+sw('bgauto',auto,'Automatisch','Motiv nach Jahreszeit und Schnee am Ort, jetzt: '+esc(themeName(seasonTheme(loc,ms,env.snow))))
+  h+='<h2 class="sec">Hintergrundfotos</h2><div class="card slist">'+sw('bgauto',auto,'Automatisch','Motiv nach Jahreszeit und Schnee am Ort, jetzt: '+esc(themeName(seasonTheme(loc,ms,env.snow)))+(W&&W.loc===loc.id&&snowWhy(W.d)?' ('+esc(snowWhy(W.d))+')':''))
     +(auto?'':sw('bglight',lightAuto,'Licht nach Tageszeit',anim?'Sonnig, Dämmerung oder Nacht nach Sonnenstand':'Sonnig, bedeckt, Dämmerung oder Nacht passend zum Wetter')+sw('bgpic',picAuto,'Foto wechselt täglich','Jeden Tag ein anderes Foto des Motivs'))+'</div>';
   h+=`<p class="note">${auto?'Schalte „Automatisch“ aus, um ein Motiv oder ein einzelnes Foto festzulegen.':'Tippe ein Foto an, um genau dieses festzulegen. Mit den Schaltern oben wechseln Licht und Foto wieder von selbst.'}</p>`;
   const envL=Object.assign({},env,{fixLight:fixedLight(),anim});
