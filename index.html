@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 3.4 vom 06.12.2026 -->
+<!-- Wetter – Version 3.5 vom 06.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -40,7 +40,10 @@ body{
 /* Figur: Frau von hinten rechts im unteren Drittel, nur auf der Kleidungsseite. Licht und Wetter wirken auch auf sie. */
 #fig{position:fixed;right:-6vw;bottom:0;z-index:-3;pointer-events:none;height:56vh;height:56svh;max-width:92vw;opacity:0;transform:translateX(6%);transition:opacity .6s,transform .6s}
 #fig img{display:block;height:100%;width:auto;max-width:none;filter:var(--figf,none)}
+#figBox{position:relative;display:block;height:100%;width:fit-content;isolation:isolate}
+#figTint{position:absolute;inset:0;background:var(--figt,#fff);mix-blend-mode:multiply;pointer-events:none;-webkit-mask:var(--figm) center/100% 100% no-repeat;mask:var(--figm) center/100% 100% no-repeat}
 #fig img:not([src]){display:none}
+#fig img:not([src])~#figTint{display:none}
 body.pg-clothes #fig{opacity:1;transform:none}
 @media (min-width:700px){#fig{right:calc(50vw - 420px);height:62vh}}
 @media (prefers-reduced-motion:reduce){#fig{transition:none;transform:none}}
@@ -353,7 +356,7 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
-<div id="fig" aria-hidden="true"><img id="figImg" alt="" decoding="async" onerror="this.removeAttribute('src')"></div>
+<div id="fig" aria-hidden="true"><div id="figBox"><img id="figImg" alt="" decoding="async" onerror="this.removeAttribute('src')"><i id="figTint"></i></div></div>
 <div id="wx" aria-hidden="true"></div>
 <div id="scrim" aria-hidden="true"></div>
 
@@ -569,11 +572,17 @@ function rgrad(id,stops){
 }
 const rect=(x,y,w,h,fill,rx,x2)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx?` rx="${rx}"`:''} fill="${fill}" ${x2||''}/>`;
 
+/* Pro Motiv und Lichtstimmung gibt es mehrere Fotos (Bodenansicht, damit die Figur hineinpasst):
+   img/<motiv>-<licht>.jpg ist Variante 0, weitere heißen img/<motiv>-<licht>-<n>.jpg. VAR = Anzahl je Lichtstimmung 0 bis 3. */
+const VAR={spring:[5,5,4,3],summer:[5,4,6,5],autumn:[5,5,4,2],winter:[4,3,4,5],frost:[2,4,2,2]};
+const nVar=(th,l)=>(VAR[th]||[])[l]||1;
+const fileOf=(th,l,v)=>{const n=nVar(th,l),i=(((v||0)%n)+n)%n;return 'img/'+th+'-'+l+(i?'-'+i:'')+'.jpg';};
 const THEMES=[
   {id:'spring',name:'Frühling',desc:'Bergsee mit Blumenwiese'},
   {id:'summer',name:'Sommer',desc:'Strand und Meer'},
   {id:'autumn',name:'Herbst',desc:'Laubwald'},
-  {id:'winter',name:'Winter',desc:'Schnee und Berghütte'},
+  {id:'winter',name:'Winter',desc:'Schnee, Wege und Wald'},
+  {id:'frost',name:'Winter ohne Schnee',desc:'Kahle Bäume, Raureif, Laub'},
   {id:'city',name:'Stadt',desc:'Skyline am Fluss'},
   {id:'suburb',name:'Wohnstraße',desc:'Häuser und Straßen'},
   {id:'fields',name:'Felder',desc:'Windräder auf dem Land'},
@@ -594,7 +603,7 @@ function skyAt(alt){
 const px=az=>clamp(200+(az-180)*1.3,26,374);
 const py=alt=>H-(alt/68)*(H-60);
 function prepare(raw){
-  const e=Object.assign({alt:30,az:180,mAlt:-30,mAz:90,mk:.5,mw:true,cover:.2,precip:'none',pint:.5,snow:false,fixLight:null},raw);
+  const e=Object.assign({alt:30,az:180,mAlt:-30,mAz:90,mk:.5,mw:true,cover:.2,precip:'none',pint:.5,snow:false,fixLight:null,pick:0},raw);
   const sk=skyAt(e.alt),dayF=clamp((e.alt+4)/20,0,1),cv=e.cover,m=.8*cv;
   const grey=c=>{const l=lum(c),g=l+(205-l)*.5*dayF;return mix(c,r2h([g,g,g+8]),m);};
   e.skyTop=grey(sk.top);e.skyHor=grey(sk.hor);
@@ -615,13 +624,13 @@ function light(e){
   if(e.alt<4)return grey&&e.alt>-2?1:grey?3:2;
   return grey?1:0;
 }
-const photo=(theme,raw)=>{const e=prepare(raw);return 'img/'+theme+'-'+light(e)+'.jpg';};
+const photo=(theme,raw)=>{const e=prepare(raw);return fileOf(theme,light(e),e.pick);};
 function svg(theme,raw,opt){
   opt=opt||{};
   P=opt.id||'s';D=[];
   E=prepare(raw);
   const th=THEMES.find(t=>t.id===theme)||THEMES[2];
-  const img=`<image href="img/${th.id}-${light(E)}.jpg" x="0" y="0" width="400" height="800" preserveAspectRatio="xMidYMid slice"/>`;
+  const img=`<image href="${fileOf(th.id,light(E),E.pick)}" x="0" y="0" width="400" height="800" preserveAspectRatio="xMidYMid slice"/>`;
   // Abdunkeln oben und unten, damit Schrift und Karten lesbar bleiben
   const shade=rect(0,0,400,800,grad('sh',[[0,'#000000',.42],[.22,'#000000',.12],[.5,'#000000',.05],[1,'#000000',.5]]))
     // Nachts gibt es kein eigenes Wolkenfoto: Bewölkung als grauer Schleier über dem Nachtbild
@@ -641,7 +650,7 @@ function svg(theme,raw,opt){
   const body=opt.part==='bg'?img+shade:opt.part==='wx'?wx:img+shade+wx;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="${opt.par||'xMidYMid slice'}" aria-hidden="true"><defs>${D.join('')}</defs>${body}</svg>`;
 }
-return {svg,photo,light:raw=>light(prepare(raw)),themes:THEMES,colors:raw=>prepare(raw)};
+return {svg,photo,light:raw=>light(prepare(raw)),themes:THEMES,colors:raw=>prepare(raw),nVar,fileOf};
 })();
 </script>
 <script id="app">
@@ -649,7 +658,7 @@ return {svg,photo,light:raw=>light(prepare(raw)),themes:THEMES,colors:raw=>prepa
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'3.4',
+  version:'3.5',
   datum:'06.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
   homeAfterMin:3,        // nach so vielen Minuten ohne Bedienung zurück zur Startseite
@@ -844,16 +853,23 @@ function sceneEnvFor(loc,ms){
   return {alt:sp.alt,az:sp.az,mAlt:mp.alt,mAz:mp.az,mk:mp.k,mw:mp.waxing,cover,precip,pint,snow};
 }
 function seasonTheme(loc,ms,snow){
-  if(snow)return 'winter';
+  if(snow)return 'winter';   // nur wenn am Ort Schnee liegt oder fällt (Schneehöhe, Schneefall, Wettercode)
   const m=parts(ms,loc.tz).m;
-  if(m===11||m<=1)return 'winter';if(m<=4)return 'spring';if(m<=7)return 'summer';return 'autumn';
+  if(m===11||m<=1)return 'frost';if(m<=4)return 'spring';if(m<=7)return 'summer';return 'autumn';
 }
 function activeTheme(loc,env,ms){const pref=LS.get('wx2.scene','auto');return pref==='auto'?seasonTheme(loc,ms,env.snow):pref;}
 // Lichtstimmung: 'auto' folgt Sonne und Wolken, sonst fest 0–3 (nur zusammen mit festem Motiv)
 const fixedLight=()=>{const v=LS.get('wx2.light','auto');return LS.get('wx2.scene','auto')!=='auto'&&v!=='auto'?+v:null;};
+const fixedPick=()=>{const v=LS.get('wx2.pic','auto');return LS.get('wx2.scene','auto')!=='auto'&&v!=='auto'?+v:null;};
+// Täglich wechselndes Foto: stabil über den Tag, pro Motiv und Lichtstimmung verschieden
+function dayPick(th,lt,loc,ms){
+  const p=parts(ms,loc.tz);let h=(p.y*372+p.m*31+p.d)>>>0;
+  for(const ch of th+lt)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
+  h=Math.imul(h^(h>>>15),0x9e3779b1)>>>0;return h>>>8;
+}
 const LIGHTS=['sonnig','bedeckt','Dämmerung','Nacht'];
 // Aufnahmeorte der Hintergrundfotos (nur gesicherte Angaben, Rest bleibt leer)
-const PLACES={'city-0':'Brisbane, Australien'};
+const PLACES={'city-0':'Brisbane, Australien'};   // Schlüssel: Dateiname ohne img/ und .jpg
 const themeName=id=>(Scene.themes.find(t=>t.id===id)||{name:id}).name;
 let sceneSig='';
 /* Figur: echte Fotos (Pexels) von hinten, freigestellt, als fig/<motiv>.webp. Pro Outfit gibt es ein oder mehrere Motive.
@@ -898,21 +914,49 @@ function figKey(){
   const ft=ftypeActive();
   return pool.sort((a,b)=>palDist(FIG[a].c,ft)-palDist(FIG[b].c,ft))[0]||'';
 }
+/* Die Figur bekommt Helligkeit, Sättigung und einen leichten Farbstich aus dem Bereich des Fotos, in dem sie steht. */
+const grades={};let gradeFile='';
+function applyGrade(g){
+  $('figImg').style.setProperty('--figf','brightness('+g.br.toFixed(2)+') saturate('+g.sat.toFixed(2)+')');
+  $('figBox').style.setProperty('--figt',g.tint);
+}
+function gradeFigure(file){
+  gradeFile=file;
+  if(grades[file])return applyGrade(grades[file]);
+  const img=new Image();
+  img.onload=()=>{try{
+    const c=document.createElement('canvas');c.width=36;c.height=64;const x=c.getContext('2d');x.drawImage(img,0,0,36,64);
+    const d=x.getImageData(10,32,26,30).data;let r=0,g=0,b=0,n=0;
+    for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}
+    r=r/n*.8;g=g/n*.8;b=b/n*.8;                       // unten wird das Foto abgedunkelt
+    const L=.299*r+.587*g+.114*b,mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;
+    const k=Math.min(.6,sat*1.7);
+    const t=[r,g,b].map(v=>Math.round(255-(255-(mx?v/mx*255:255))*k));
+    const gr={br:Math.max(.42,Math.min(1.04,Math.pow(L/110,.6))),sat:Math.max(.55,Math.min(1.08,.62+sat*1.1)),tint:'rgb('+t.join(',')+')'};
+    grades[file]=gr;if(gradeFile===file)applyGrade(gr);
+  }catch(e){}};
+  img.src=file;
+}
+let curFile='';
+const curVarIdx=()=>{const m=/-(\d)(?:-(\d))?\.jpg$/.exec(curFile);return m&&m[2]!=null?+m[2]:0;};
 function renderScene(force){
   const loc=active(),ms=nowMs(),env=sceneEnvFor(loc,ms),th=activeTheme(loc,env,ms);
   env.fixLight=fixedLight();
-  const fk=figKey(),sig=[th,Math.round(env.alt*2),Math.round(env.cover*10),env.precip,env.snow,fk,env.fixLight].join('|');
+  const lt=Scene.light(env),fp=fixedPick();
+  env.pick=fp!=null?fp:dayPick(th,lt,loc,ms);
+  const file=Scene.photo(th,env);
+  const fk=figKey(),sig=[th,Math.round(env.alt*2),Math.round(env.cover*10),env.precip,env.snow,fk,env.fixLight,file].join('|');
   if(!force&&sig===sceneSig)return;
-  sceneSig=sig;
+  sceneSig=sig;curFile=file;
   $('scene').innerHTML=Scene.svg(th,env,{id:'bg',part:'bg'});
   $('wx').innerHTML=Scene.svg(th,env,{id:'wx',part:'wx'});
-  // Figur: Bild nach Kleidung und Wind, Licht nach Tageszeit und Wolken
+  // Figur: Bild nach Kleidung und Wind, Licht und Farbe aus dem Foto
   const im=$('figImg');
-  if(fk){const src='fig/'+fk+'.webp';if(im.getAttribute('src')!==src)im.src=src;}else im.removeAttribute('src');
-  const lt=Scene.light(env);
+  if(fk){const src='fig/'+fk+'.webp';if(im.getAttribute('src')!==src)im.src=src;$('figBox').style.setProperty('--figm','url("'+src+'")');}else im.removeAttribute('src');
   im.style.setProperty('--figf',['none','brightness(.88) saturate(.82)','brightness(.82) sepia(.22) saturate(1.1)','brightness(.5) saturate(.55) hue-rotate(10deg)'][lt]);
+  gradeFigure(file);
   // Aufnahmeort des Fotos unten links
-  const pl=PLACES[th+'-'+lt]||'';
+  const pl=PLACES[file.slice(4,-4)]||'';
   $('place').classList.toggle('has',!!pl);
   $('place').innerHTML=pl?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>'+esc(pl):'';
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',Scene.colors(env).skyTop);
@@ -1242,18 +1286,22 @@ function removeLoc(id){
   renderLocs();
 }
 
-/* ---------- Hintergrund-Reiter: alle 36 Fotos ---------- */
+/* ---------- Hintergrund-Reiter: alle Fotos ---------- */
 function renderBg(){
   const loc=active(),ms=nowMs(),env=sceneEnvFor(loc,ms),pref=LS.get('wx2.scene','auto'),auto=pref==='auto';
-  const th=activeTheme(loc,env,ms);env.fixLight=fixedLight();const curLt=Scene.light(env);
-  const lightAuto=fixedLight()==null;
+  const lightAuto=fixedLight()==null,picAuto=fixedPick()==null;
   const sw=(act,on,t,sub)=>`<div class="swrow"><span class="st"><b>${t}</b><small>${sub}</small></span><button class="sw${on?' on':''}" data-act="${act}" role="switch" aria-checked="${on}" aria-label="${t}"></button></div>`;
-  let h='<div class="card slist">'+sw('bgauto',auto,'Automatisch','Motiv nach Jahreszeit, jetzt: '+esc(themeName(seasonTheme(loc,ms,env.snow))))
-    +(auto?'':sw('bglight',lightAuto,'Licht nach Tageszeit','Sonnig, bedeckt, Dämmerung oder Nacht passend zum Wetter'))+'</div>';
-  h+=`<p class="note">${auto?'Schalte „Automatisch“ aus, um ein Motiv oder ein einzelnes Foto festzulegen.':'Tippe ein Foto an. Mit „Licht nach Tageszeit“ wechselt das Motiv weiter mit dem Wetter, ohne zeigt es immer genau dieses Foto.'}</p>`;
+  let h='<div class="card slist">'+sw('bgauto',auto,'Automatisch','Motiv nach Jahreszeit und Schnee am Ort, jetzt: '+esc(themeName(seasonTheme(loc,ms,env.snow))))
+    +(auto?'':sw('bglight',lightAuto,'Licht nach Tageszeit','Sonnig, bedeckt, Dämmerung oder Nacht passend zum Wetter')+sw('bgpic',picAuto,'Foto wechselt täglich','Jeden Tag ein anderes Foto des Motivs'))+'</div>';
+  h+=`<p class="note">${auto?'Schalte „Automatisch“ aus, um ein Motiv oder ein einzelnes Foto festzulegen.':'Tippe ein Foto an, um genau dieses festzulegen. Mit den Schaltern oben wechseln Licht und Foto wieder von selbst.'}</p>`;
   h+='<div class="pgrid'+(auto?' off':'')+'">'+Scene.themes.map(t=>`<h3>${esc(t.name)} <small>${esc(t.desc)}</small></h3>`+[0,1,2,3].map(l=>{
-    const id=t.id+'-'+l,cur=t.id===th&&l===curLt,on=!auto&&t.id===pref&&(lightAuto||l===curLt);
-    return `<button class="ph${on?' on':''}${cur?' cur':''}" data-act="bgph" data-id="${id}" aria-label="${esc(t.name)}, ${LIGHTS[l]}"><img src="img/t/${id}.jpg" alt="" loading="lazy"><span>${LIGHTS[l]}</span></button>`;}).join('')).join('')+'</div>';
+    let o='';const n=Scene.nVar(t.id,l);
+    for(let v=0;v<n;v++){
+      const f=t.id+'-'+l+(v?'-'+v:''),cur=('img/'+f+'.jpg')===curFile;
+      const on=!auto&&t.id===pref&&(lightAuto||l===Scene.light(Object.assign({},env,{fixLight:fixedLight()})))&&(picAuto||(fixedPick()%n)===v);
+      o+=`<button class="ph${on?' on':''}${cur?' cur':''}" data-act="bgph" data-id="${f}" aria-label="${esc(t.name)}, ${LIGHTS[l]}${n>1?', Foto '+(v+1):''}"><img src="img/t/${f}.jpg" alt="" loading="lazy"><span>${LIGHTS[l]}</span></button>`;
+    }
+    return o;}).join('')).join('')+'</div>';
   $('setBg').innerHTML=h;
 }
 
@@ -1430,9 +1478,10 @@ document.addEventListener('click',e=>{
   else if(a==='add'||a==='adddef'){const res=$('res')._res;if(res&&res[+b.dataset.i])chooseLoc(res[+b.dataset.i],a==='adddef');}
   else if(a==='setupPick'){const res=$('sres')._res;if(res&&res[+b.dataset.i])chooseLoc(res[+b.dataset.i],true);}
   else if(a==='stab'){const h='#'+b.dataset.t;if(location.hash!==h){try{history.replaceState(history.state,'',h);}catch(e){}showSetTab(h);}}
-  else if(a==='bgauto'){if(LS.get('wx2.scene','auto')==='auto'){const loc=active(),ms=nowMs();LS.set('wx2.scene',seasonTheme(loc,ms,sceneEnvFor(loc,ms).snow));}else LS.set('wx2.scene','auto');LS.set('wx2.light','auto');renderScene(true);renderBg();}
+  else if(a==='bgauto'){if(LS.get('wx2.scene','auto')==='auto'){const loc=active(),ms=nowMs();LS.set('wx2.scene',seasonTheme(loc,ms,sceneEnvFor(loc,ms).snow));}else LS.set('wx2.scene','auto');LS.set('wx2.light','auto');LS.set('wx2.pic','auto');renderScene(true);renderBg();}
   else if(a==='bglight'){if(fixedLight()==null){const loc=active(),ms=nowMs(),env=sceneEnvFor(loc,ms);LS.set('wx2.light',String(Scene.light(env)));}else LS.set('wx2.light','auto');renderScene(true);renderBg();}
-  else if(a==='bgph'){if(LS.get('wx2.scene','auto')==='auto')return;const [th,l]=b.dataset.id.split('-');LS.set('wx2.scene',th);if(LS.get('wx2.light','auto')!=='auto')LS.set('wx2.light',l);renderScene(true);renderBg();}
+  else if(a==='bgpic'){if(fixedPick()==null){LS.set('wx2.pic',String(curVarIdx()));}else LS.set('wx2.pic','auto');renderScene(true);renderBg();}
+  else if(a==='bgph'){if(LS.get('wx2.scene','auto')==='auto')return;const [th,l,v]=b.dataset.id.split('-');LS.set('wx2.scene',th);LS.set('wx2.light',l);LS.set('wx2.pic',v||'0');renderScene(true);renderBg();}
   else if(a==='ftype'){LS.set('wx2.ftype',b.dataset.id);figPrev=null;renderScene(true);renderFig();}
   else if(a==='figprev'){figPrev=b.dataset.id;renderFig();}
   else if(a==='dtab'){LS.set('wx2.tab',b.dataset.t);renderDaily();}

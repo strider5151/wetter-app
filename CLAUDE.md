@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 3.4 vom 06.12.2026, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 3.5 vom 06.12.2026, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -13,7 +13,10 @@
 - **Öffentliches Repo:** nichts Persönliches. Kein Wohnort, keine PLZ, keine Koordinaten im Code oder in Dateien. Der Standardort wird beim ersten Start abgefragt (Suche oder „Meinen Standort verwenden“) und nur im Browser gespeichert.
 - Eine Datei `index.html` (CSS und JS inline). Dazu `manifest.webmanifest`, `sw.js` (Offline-Speicher), `icons/` und `img/` (Hintergrundfotos).
 - Figur: echte Pexels-Fotos von Frauen von hinten/seitlich hinten, ganze Person freigestellt, `fig/<outfit><variante>.webp` (p1 sehr kalt … p8 Regen, `w` = windig). Gesicht/Auge darf nicht erkennbar sein. Kein Einfärben, keine Kleidungsmasken: andere Farben = andere Motive.
-- Hintergründe: 9 Motive × 4 Lichtstimmungen als `img/<motiv>-<0..3>.jpg` (0 sonnig, 1 bedeckt, 2 Dämmerung, 3 Nacht), 900 × 1600, JPG Qualität 74. Fotos von Pexels (freie Lizenz), `spring-0` aus Canva. Quellen in `img/QUELLEN.md`. Kein Cartoon-Look mehr.
+- Hintergründe: 10 Motive (spring, summer, autumn, winter, frost = Winter ohne Schnee, city, suburb, fields, river, lighthouse) × 4 Lichtstimmungen als `img/<motiv>-<0..3>.jpg` (0 sonnig, 1 bedeckt, 2 Dämmerung, 3 Nacht), 900 × 1600, JPG Qualität 74. Die Jahreszeiten-Motive haben mehrere Fotos je Stimmung (`<motiv>-<licht>-<n>.jpg`, Anzahl in `VAR` im Scene-Modul), Vorschaubilder in `img/t/`. Fotos von Pexels (freie Lizenz), `spring-0` aus Canva. Quellen in `img/QUELLEN.md`. Kein Cartoon-Look mehr.
+- **Fotoregel:** nur Bodenansicht auf Augenhöhe mit Weg/Boden im unteren Bilddrittel, keine Drohnen-/Obersichtfotos, keine Personen. Die Figur steht unten rechts im Bild, sie muss dort glaubwürdig hineinpassen.
+- Motivwahl automatisch: Schnee am Ort (Schneehöhe ≥ 1 cm, Schneefall in 24 h oder aktueller Schneecode) → `winter`; sonst Dez–Feb → `frost`, Mär–Mai `spring`, Jun–Aug `summer`, Sep–Nov `autumn`. Welches Foto: pro Tag wechselnd (`dayPick`), außer fest gewählt.
+- Figur wird an das Foto angepasst: `gradeFigure` misst Helligkeit und Farbe im Standbereich und setzt Helligkeit, Sättigung und Farbstich (Multiply über der Figur).
 - Bei jeder Änderung `CONFIG.version`/`CONFIG.datum` im Script und den Kommentar im `<head>` hochzählen, in `sw.js` den Namen `CACHE` mitziehen (sonst hängt das Handy an der alten Version).
 - Testen: `.claude/launch.json` startet `python -m http.server` auf Port 8791, Handybreite 412 px prüfen.
 
@@ -30,15 +33,15 @@
 - Eis-kratzen-Hinweis: bei ≤ 0 °C zwischen 4 und 10 Uhr, Aufstehzeit minus 15 Min.
 - Sonne und Mond, Fotolicht (Golden/Blaue Stunde), Jahresansicht
 - Fotohintergründe nach Jahreszeit (oder fest gewählt), Lichtstimmung nach Sonnenstand und Bewölkung, Regen/Schnee/Nebel als bewegte Ebene darüber
-- Zahnrad: Reiter „Allgemein“ (Orte, Als App speichern), „Farbtypen“ (Figur groß, Auto/Frühling/Sommer/Herbst/Winter, Palette nur zur Anzeige, alle Motive), „Hintergrund“ (alle 36 Fotos, Schalter Automatisch und Licht nach Tageszeit, einzelnes Foto festlegbar)
+- Zahnrad: Reiter „Allgemein“ (Orte, Als App speichern), „Farbtypen“ (Figur groß, Auto/Frühling/Sommer/Herbst/Winter, Palette nur zur Anzeige, alle Motive), „Hintergrund“ (alle Fotos, Schalter Automatisch, Licht nach Tageszeit, Foto wechselt täglich; Antippen legt genau ein Foto fest)
 - Farbtyp wählt unter den Motiven eines Outfits das mit der passendsten Kleidungsfarbe (Auto = Jahreszeit)
 - Aufnahmeort des Hintergrundfotos unten links auf der Startseite (`PLACES`, nur gesicherte Angaben)
 
 ## Code-Namen
 
 - `CONFIG` oben im App-Script (Version, Datum, Cache-Minuten, Eis-Zeitfenster, Vorlauf)
-- localStorage: `wx2.locs`, `wx2.active`, `wx2.cache.<id>`, `wx2.scene`, `wx2.light` (auto oder 0–3), `wx2.ftype` (auto oder Jahreszeit), `wx2.tab`, `wx2.wake` (Fallback im Speicher)
-- Figur: `FIG` (Motive mit Outfit, Farbe, Pexels-ID), `FTYPES` (Paletten), `figKey`, `ftypeActive`, `renderFig`; Hintergrund: `renderBg`, `fixedLight`, `PLACES`, Vorschaubilder `img/t/`
+- localStorage: `wx2.locs`, `wx2.active`, `wx2.cache.<id>`, `wx2.scene`, `wx2.light` (auto oder 0–3), `wx2.pic` (auto oder Fotonummer), `wx2.ftype` (auto oder Jahreszeit), `wx2.tab`, `wx2.wake` (Fallback im Speicher)
+- Figur: `FIG` (Motive mit Outfit, Farbe, Pexels-ID), `FTYPES` (Paletten), `figKey`, `ftypeActive`, `renderFig`; Hintergrund: `renderBg`, `fixedLight`, `fixedPick`, `dayPick`, `VAR`/`fileOf` (Scene), `gradeFigure`, `PLACES`, Vorschaubilder `img/t/`
 - Seiten: `PAGES`, `updatePages`, `goPage`, `setCur`, `idleHome`; Markup `.pager > .page[data-pg][data-sec] > .pin`, Symbolleiste `#dots`
 - Module: `Solar`, `Scene` (Foto plus Wetterebene, `light()` wählt die Stimmung), `Figure`; Funktionen: `loadWeather`, `clothing`, `renderHero`, `renderDetails`, `renderHourly`, `renderDaily`, `renderIce`, `renderSun`, `renderPhoto`, `renderSet`, `useGeo`
 - Fenster über Hash: `#orte`, `#jahr`; Einstellungen mit Reitern `#einstellungen`, `#figur`, `#hintergrund` (`SETTABS`, `showSetTab`)
@@ -63,5 +66,6 @@
 - Altes Artifact „Wetter“ (https://claude.ai/artifact/UfF6kYeGV7F6uPpp8Zb1Xy) löschen, wenn die Pages-Version auf dem Handy läuft (Regel „keine Doppelungen“)
 - Ältere `wetter.html`-Kopien in Drive und auf dem Handy sind veraltet
 - Figur: es fehlen eigene Motive für Regenschirm (nutzt Regenjacke) und windige Varianten außer „Frisch“
+- Fotos: `city`, `suburb`, `fields`, `river`, `lighthouse` haben nur 1 Foto je Stimmung und sind nicht auf Bodenansicht geprüft (`city-0` ist eine Drohnenaufnahme von Brisbane). Winter ohne Schnee hat nur 2 bis 4 Fotos je Stimmung.
 - Ortsnamen: nur `city-0` bekannt. Pexels-Seiten sind von hier gesperrt (Cloudflare); mit einem kostenlosen Pexels-API-Schlüssel ließen sich alle 36 Orte abfragen
 - Canva-Kontingent war am 06.12.2026 nach 4 KI-Bildern erschöpft
