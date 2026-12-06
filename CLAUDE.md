@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 3.7 vom 06.12.2026, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 4.0 vom 06.12.2026, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -21,6 +21,8 @@
 - Testen: `.claude/launch.json` startet `python -m http.server` auf Port 8791, Handybreite 412 px prüfen.
 
 ## Funktionen
+
+- Flächenfarben folgen der Jahreszeit des Hintergrundmotivs: `body[data-s=spring|summer|autumn|winter|frost]` setzt `--gs`/`--gd` (Fläche hell/dunkel als RGB), `--base`, `--sh1..3` (Fenster-Verlauf), `--acc`; Zuordnung `SEAS` in `renderScene`. Keine festen Blautöne mehr für Flächen verwenden, immer diese Variablen.
 
 - Startseite = Dashboard (`renderDash`, `#dash`): Kacheln mit Symbolen für Luftfeuchte, Regenchance, Wind, Sonnenaufgang, Sonnenuntergang, nächstes Fotolicht, dazu 4 Stundenwerte im 3-Std-Rhythmus (+3/+6/+9/+12 h). Muss ohne Scrollen auf die Seite passen (geprüft 412×880 und 360×700).
 
