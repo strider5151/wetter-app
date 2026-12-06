@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 3.1 vom 06.12.2026 -->
+<!-- Wetter – Version 3.2 vom 06.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -15,8 +15,9 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Wetter</title>
 <style>
-/* Aufbau: Die gezeichnete Landschaft liegt fest im Hintergrund, darüber ein Verlauf für die Lesbarkeit.
-   Oben die Leiste (Ort, Aktualisieren, Einstellungen), darunter der große Temperaturbereich und die Karten aus Milchglas.
+/* Aufbau: Ein Foto liegt fest im Hintergrund, darüber ein Verlauf für die Lesbarkeit.
+   Jedes Thema ist eine eigene Bildschirmseite, seitlich gewischt. Unten zeigt eine kleine Symbolleiste, wo man ist.
+   Oben die Leiste: auf der Startseite Ort, Aktualisieren und Einstellungen, auf allen anderen Seiten Ort und Home.
    Orte, Hintergründe, Figur, Jahresansicht und Einstellungen öffnen als Vollbild-Fenster. */
 :root{
   --ink:#fff; --ink2:rgba(255,255,255,.80); --ink3:rgba(255,255,255,.60);
@@ -27,7 +28,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0}
+html,body{margin:0;height:100%;overflow:hidden}
 body{
   font-family:"SamsungOne","Samsung Sans","SamsungOneUI",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   color:var(--ink);background:var(--base);min-height:100vh;-webkit-text-size-adjust:100%;
@@ -48,7 +49,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* Obere Leiste */
-.bar{position:sticky;top:0;z-index:10;transition:background-color .3s,box-shadow .3s}
+.bar{position:fixed;top:0;left:0;right:0;z-index:10;transition:background-color .3s,box-shadow .3s}
+.bar .homebtn,.bar.sub .homeonly{display:none}
+.bar.sub .homebtn{display:grid}
 .bar.solid{background:rgba(10,18,46,.58);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:0 1px 0 var(--hair)}
 .barin{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:2px;
   padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
@@ -57,17 +60,37 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .locbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .locbtn svg{flex:none}
 .btemp{flex:none;font-weight:300;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
-.bar.solid .btemp{opacity:1;transform:none}
+.bar.solid .btemp,.bar.sub .btemp{opacity:1;transform:none}
 .icbtn{width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none;filter:drop-shadow(0 1px 6px rgba(0,0,0,.3))}
 .icbtn:active{background:rgba(255,255,255,.16)}
 .icbtn.spin svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.icbtn.spin svg{animation:none}.btemp{transition:none}}
 
-/* Seite */
+/* Fenster-Inhalt */
 .wrap{max-width:560px;margin:0 auto;
   padding:0 max(14px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-.hero{min-height:calc(72vh - 64px);min-height:calc(72svh - 64px);padding:10px 6px 24px;text-shadow:0 2px 20px rgba(0,0,0,.32)}
+
+/* Seiten: jedes Thema füllt den Bildschirm, seitlich wischen, lange Seiten scrollen in sich */
+.pager{position:fixed;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.pin{max-width:560px;min-height:100%;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 64px) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 86px) max(14px,env(safe-area-inset-left))}
+.pin>.card:first-child,.pin>.dgrid:first-child{margin-top:6px}
+.pin.home{display:flex;flex-direction:column}
+.hscroll{overscroll-behavior-x:contain}
+
+/* Kleine Symbolleiste unten */
+.dots{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:11;display:flex;gap:2px;padding:4px;border-radius:999px;
+  background:rgba(10,18,46,.5);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:inset 0 0 0 1px var(--hair)}
+.dots button{width:42px;height:42px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;opacity:.55;transition:opacity .2s,background-color .2s}
+.dots button.on{opacity:1;background:rgba(255,255,255,.2)}
+.dots svg{display:block}
+@media (prefers-reduced-motion:reduce){.dots button{transition:none}}
+
+.hero{flex:1;padding:10px 6px 24px;text-shadow:0 2px 20px rgba(0,0,0,.32)}
 .hdate{font-size:15px;color:var(--ink2)}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
 .temp{display:flex;align-items:flex-start;font-size:clamp(104px,34vw,150px);line-height:.9;font-weight:200;letter-spacing:-.045em}
@@ -306,16 +329,20 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
       <span class="btemp" id="barTemp"></span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button>
-    <button class="icbtn" id="btnRefresh" data-act="refresh" aria-label="Aktualisieren">
+    <button class="icbtn homeonly" id="btnRefresh" data-act="refresh" aria-label="Aktualisieren">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
     </button>
-    <button class="icbtn" data-act="openSet" aria-label="Einstellungen">
+    <button class="icbtn homebtn" data-act="home" aria-label="Zur Startseite">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg>
+    </button>
+    <button class="icbtn homeonly" data-act="openSet" aria-label="Einstellungen">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   </div>
 </header>
 
-<main class="wrap" id="main">
+<main class="pager" id="pager">
+ <div class="page" data-pg="home" data-name="Jetzt"><div class="pin home">
   <section class="hero" id="hero" aria-live="polite">
     <div class="hdate" id="hdate"></div>
     <div class="hrow">
@@ -329,20 +356,21 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
 
   <div class="icebanner" id="iceBanner" hidden></div>
   <div id="msgs"></div>
-  <section class="card" id="cHourly" hidden></section>
-  <section class="card" id="cDaily" hidden></section>
-  <section class="card" id="cClothes" hidden></section>
-  <section class="dgrid" id="cDetails" hidden></section>
-  <section class="card" id="cIce" hidden></section>
-  <section class="card" id="cSun"></section>
-  <section class="card" id="cPhoto"></section>
-  <footer class="foot" id="foot"></footer>
+ </div></div>
+ <div class="page" data-pg="hourly" data-sec="cHourly" data-name="Stündlich"><div class="pin"><section class="card" id="cHourly" hidden></section></div></div>
+ <div class="page" data-pg="daily" data-sec="cDaily" data-name="7 Tage und Woche"><div class="pin"><section class="card" id="cDaily" hidden></section></div></div>
+ <div class="page" data-pg="clothes" data-sec="cClothes" data-name="Kleidung"><div class="pin"><section class="card" id="cClothes" hidden></section></div></div>
+ <div class="page" data-pg="details" data-sec="cDetails" data-name="Details"><div class="pin"><section class="dgrid" id="cDetails" hidden></section></div></div>
+ <div class="page" data-pg="ice" data-sec="cIce" data-name="Eis kratzen"><div class="pin"><section class="card" id="cIce" hidden></section></div></div>
+ <div class="page" data-pg="sun" data-sec="cSun" data-name="Sonne und Mond"><div class="pin"><section class="card" id="cSun"></section></div></div>
+ <div class="page" data-pg="photo" data-sec="cPhoto" data-name="Fotolicht"><div class="pin"><section class="card" id="cPhoto"></section><footer class="foot" id="foot"></footer></div></div>
 </main>
+<nav class="dots" id="dots" aria-label="Seiten"></nav>
 
 <div class="sheet setup" id="shSetup" hidden role="dialog" aria-label="Standardort wählen">
   <div class="setupwrap">
     <h1 class="welcome">Willkommen</h1>
-    <p class="sub">Wähle deinen Standardort. Er wird nur auf diesem Gerät gespeichert und beim Start immer geladen. Weitere Orte fügst du später hinzu.</p>
+    <p class="sub">Wähle deinen Ort. Er wird nur auf diesem Gerät gespeichert und beim Start geladen, bis du einen anderen Ort wählst. Weitere Orte fügst du später über den Ortsnamen oben hinzu.</p>
     <div class="sfield">
       <input class="search" id="sq" type="search" inputmode="search" autocomplete="off" autocapitalize="words" placeholder="Postleitzahl oder Ort" aria-label="Postleitzahl oder Ort suchen">
       <select class="csel" id="sc" aria-label="Land filtern"><option value="">Alle Länder</option><option value="DE">Deutschland</option><option value="AT">Österreich</option><option value="CH">Schweiz</option></select>
@@ -375,11 +403,11 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
       <select class="csel" id="qc" aria-label="Land filtern"><option value="">Alle Länder</option><option value="DE">Deutschland</option><option value="AT">Österreich</option><option value="CH">Schweiz</option></select>
     </div>
     <div class="res" id="res"></div>
-    <button class="linkbtn geobtn" style="margin-top:12px" data-act="geo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Meinen Standort hinzufügen</button>
+    <button class="linkbtn geobtn" style="margin-top:12px" data-act="geo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Meinen Standort anzeigen</button>
     <div class="emptyres" id="geoMsg2"></div>
     <h2 class="sec">Meine Orte</h2>
     <div id="locList"></div>
-    <p class="note">Den Standardort änderst du, indem du oben einen Ort suchst und „Als Standard“ wählst, oder bei einem gespeicherten Ort auf „Als Standard“ tippst.</p>
+    <p class="note">Der angezeigte Ort ist auch dein Startort: Die App öffnet auf diesem Gerät immer mit dem Ort, den du zuletzt gewählt hast. „Merken“ nimmt einen Ort nur in die Liste auf.</p>
   </div>
 </div>
 
@@ -571,7 +599,7 @@ function svg(theme,raw,opt){
   // Abdunkeln oben und unten, damit Schrift und Karten lesbar bleiben
   const shade=rect(0,0,400,800,grad('sh',[[0,'#000000',.42],[.22,'#000000',.12],[.5,'#000000',.05],[1,'#000000',.5]]))
     // Nachts gibt es kein eigenes Wolkenfoto: Bewölkung als grauer Schleier über dem Nachtbild
-    +(light(E)===3&&E.cover>.5?rect(0,0,400,800,'#4a5163',`opacity="${f((E.cover-.5)*1.1*10)/10}"`):'');
+    +(light(E)===3&&E.cover>.5?rect(0,0,400,800,'#4a5163',0,`opacity="${f((E.cover-.5)*.7*10)/10}"`):'');
   let wx='';
   if(E.precip==='rain'){
     D.push(`<pattern id="${P}rp" width="70" height="90" patternUnits="userSpaceOnUse"><g stroke="#e4f0ff" stroke-width="1.7" stroke-linecap="round" opacity=".8"><path d="M10 6l-5 20M34 40l-5 20M58 12l-5 20M22 66l-5 20M48 74l-4 16"/></g></pattern>`);
@@ -669,9 +697,10 @@ return {group,body};
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'3.1',
+  version:'3.2',
   datum:'06.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
+  homeAfterMin:3,       // nach so vielen Minuten ohne Bedienung zurück zur Startseite
   autoRefreshMin:15,    // nach so vielen Minuten im Hintergrund neu laden
   eisVorlaufMin:15,     // so viel früher aufstehen an Eismorgen
   eisVon:4, eisBis:10   // Zeitfenster für den Eis-Hinweis (Uhr)
@@ -696,7 +725,8 @@ let locs=LS.get('wx2.locs',[]);if(!Array.isArray(locs))locs=[];
 let activeId=LS.get('wx2.active',null);
 const hasDefault=()=>locs.some(l=>l.isDefault);
 const getDefault=()=>locs.find(l=>l.isDefault)||null;
-if(!locs.some(l=>l.id===activeId))activeId=(getDefault()||locs[0]||{}).id||null;
+// Der Startort ist immer der zuletzt gewählte Ort (gespeichert als Standard)
+activeId=(getDefault()||locs[0]||{}).id||null;
 const active=()=>locs.find(l=>l.id===activeId)||getDefault()||locs[0]||NOLOC;
 function saveLocs(){LS.set('wx2.locs',locs);LS.set('wx2.active',activeId);}
 
@@ -1092,6 +1122,7 @@ function renderFoot(){$('foot').innerHTML='Wetterdaten: Open-Meteo.com. Fotos: P
 function renderAll(){
   const loc=active();loc.tz=safeTz(loc.tz||Intl.DateTimeFormat().resolvedOptions().timeZone);
   renderScene();renderHero(loc);renderHourly();renderDaily();renderClothes();renderDetails();renderIce();renderSun(loc);renderPhoto(loc);renderFoot();
+  updatePages();
 }
 async function refresh(force){
   if(!hasDefault()&&!locs.length)return;
@@ -1104,7 +1135,7 @@ async function refresh(force){
   if(location.hash==='#figur')renderFig();
 }
 function switchTo(id){
-  activeId=id;saveLocs();W=null;werr=false;wkOff=0;
+  activeId=id;locs.forEach(l=>{l.isDefault=l.id===id;});saveLocs();W=null;werr=false;wkOff=0;
   const c=LS.get('wx2.cache.'+id,null);if(c&&c.d)W={d:c.d,t:c.t,stale:true,loc:id};
   sceneSig='';renderAll();refresh(true);
 }
@@ -1143,7 +1174,7 @@ function resultRow(o,i,mode){
   const sub=[o.plz,o.region,o.country].filter(Boolean).join(', ');
   const nm=`<div class="ln"><b>${esc(o.name)}</b><small>${esc(sub)}</small></div>`;
   if(mode==='setup')return `<button class="resrow" data-act="setupPick" data-i="${i}">${nm}<span class="mini">Wählen</span></button>`;
-  return `<div class="resrow2">${nm}<div class="acts"><button class="mini" data-act="add" data-i="${i}">Hinzufügen</button><button class="mini" data-act="adddef" data-i="${i}">Als Standard</button></div></div>`;
+  return `<div class="resrow2">${nm}<div class="acts"><button class="mini" data-act="add" data-i="${i}">Merken</button><button class="mini" data-act="adddef" data-i="${i}">Anzeigen</button></div></div>`;
 }
 async function runSearch(inId,selId,resId,mode){
   const q=$(inId).value.trim(),box=$(resId),cc=$(selId).value,seq=(qSeq[resId]=(qSeq[resId]||0)+1);
@@ -1155,18 +1186,21 @@ async function runSearch(inId,selId,resId,mode){
   if(!res.length){box.innerHTML='<div class="emptyres">Nichts gefunden. Versuche den Ortsnamen oder eine andere Schreibweise.</div>';box._res=[];return;}
   box._res=res;box.innerHTML=res.map((o,i)=>resultRow(o,i,mode)).join('');
 }
-function addLoc(o,asDef){
+// show: Ort anzeigen und als neuen Startort merken; sonst nur in die Liste aufnehmen
+function addLoc(o,show){
   let l=locs.find(x=>x.id===o.id||(Math.abs(x.lat-o.lat)<.02&&Math.abs(x.lon-o.lon)<.02&&x.name===o.name));
   if(!l){l=Object.assign({},o,{isDefault:false});locs.push(l);}
-  if(asDef||!hasDefault()){locs.forEach(x=>{x.isDefault=false;});l.isDefault=true;}
-  activeId=l.id;saveLocs();return l;
+  if(show||!hasDefault()){locs.forEach(x=>{x.isDefault=false;});l.isDefault=true;activeId=l.id;}
+  saveLocs();return l;
 }
-function chooseLoc(o,asDef){
-  const l=addLoc(o,asDef);
+function chooseLoc(o,show){
+  const was=activeId,l=addLoc(o,show);
+  if(l.id!==activeId){['q'].forEach(i=>{$(i).value='';});$('res').innerHTML='';$('geoMsg2').textContent=l.name+' ist gemerkt.';renderLocs();loadWeather(l,false).then(()=>{if(location.hash==='#orte')renderLocs();}).catch(()=>{});return;}
   ['q','sq'].forEach(i=>{$(i).value='';});['res','sres'].forEach(i=>{$(i).innerHTML='';});
   if(!$('shSetup').hidden){$('shSetup').hidden=true;document.documentElement.style.overflow='';}
   if(location.hash==='#orte')closeSheet();else route();
-  switchTo(l.id);
+  goPage('home',false);
+  if(l.id!==was||!W)switchTo(l.id);
 }
 /* Eigener Standort über das Gerät (GPS), ohne Namenssuche bei Dritten */
 function useGeo(asDef,msgId){
@@ -1186,12 +1220,12 @@ function renderLocs(){
   $('locList').innerHTML=locs.length?locs.map(l=>{
     const c=LS.get('wx2.cache.'+l.id,null),t=(c&&c.d&&c.d.current)?T(c.d.current.temperature_2m)+'°':'–';
     const sub=[l.plz,l.region,l.country].filter(Boolean).join(', ');
-    const acts=l.isDefault?'<span class="tag">Standard</span>':`<button class="mini" data-act="mkdef" data-id="${esc(l.id)}">Als Standard</button><button class="mini${armed===l.id?' danger':''}" data-act="rm" data-id="${esc(l.id)}">${armed===l.id?'Wirklich entfernen':'Entfernen'}</button>`;
+    const acts=l.id===activeId?'<span class="tag">Startort</span>':`<button class="mini" data-act="pick" data-id="${esc(l.id)}">Anzeigen</button><button class="mini${armed===l.id?' danger':''}" data-act="rm" data-id="${esc(l.id)}">${armed===l.id?'Wirklich entfernen':'Entfernen'}</button>`;
     return `<div class="locrow${l.id===activeId?' on':''}"><div class="lr1"><button class="ln pickbtn" data-act="pick" data-id="${esc(l.id)}"><b>${esc(l.name)}</b><small>${esc(sub)}</small></button><div class="lt">${t}</div></div><div class="lr2">${acts}</div></div>`;
   }).join(''):'<div class="emptyres">Noch keine Orte gespeichert. Suche oben nach einem Ort.</div>';
 }
 function removeLoc(id){
-  const l=locs.find(x=>x.id===id);if(!l||l.isDefault)return;
+  const l=locs.find(x=>x.id===id);if(!l||l.id===activeId)return;
   locs=locs.filter(x=>x.id!==id);armed=null;
   try{localStorage.removeItem('wx2.cache.'+id);}catch(e){}
   if(activeId===id){const d=getDefault();switchTo(d?d.id:locs[0].id);}else saveLocs();
@@ -1367,9 +1401,10 @@ document.addEventListener('click',e=>{
   else if(a==='close')closeSheet();
   else if(a==='refresh')refresh(true);
   else if(a==='install')doInstall();
-  else if(a==='geo')useGeo(b.dataset.def==='1',b.dataset.def==='1'?'geoMsg':'geoMsg2');
-  else if(a==='pick'){closeSheet();if(b.dataset.id!==activeId)switchTo(b.dataset.id);}
-  else if(a==='mkdef'){locs.forEach(l=>{l.isDefault=l.id===b.dataset.id;});saveLocs();renderLocs();}
+  else if(a==='geo')useGeo(true,b.dataset.def==='1'?'geoMsg':'geoMsg2');
+  else if(a==='pick'){closeSheet();goPage('home',false);if(b.dataset.id!==activeId)switchTo(b.dataset.id);}
+  else if(a==='pg')goPage(b.dataset.pg,true);
+  else if(a==='home')goPage('home',true);
   else if(a==='rm'){const id=b.dataset.id;if(armed===id){clearTimeout(armTimer);removeLoc(id);}else{armed=id;renderLocs();clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;renderLocs();},3500);}}
   else if(a==='add'||a==='adddef'){const res=$('res')._res;if(res&&res[+b.dataset.i])chooseLoc(res[+b.dataset.i],a==='adddef');}
   else if(a==='setupPick'){const res=$('sres')._res;if(res&&res[+b.dataset.i])chooseLoc(res[+b.dataset.i],true);}
@@ -1392,12 +1427,68 @@ document.addEventListener('change',e=>{
   else if(id==='sc')runSearch('sq','sc','sres','setup');
   else if(id==='wakeT'){LS.set('wx2.wake',e.target.value||'');renderIce();}
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hasDefault()){if(!W||Date.now()-W.t>CONFIG.autoRefreshMin*60e3)refresh(false);else renderAll();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleHome();if(!document.hidden&&hasDefault()){if(!W||Date.now()-W.t>CONFIG.autoRefreshMin*60e3)refresh(false);else renderAll();}});
 setInterval(()=>{if(!document.hidden){renderScene();renderSun(active());renderPhoto(active());$('hdate').textContent=new Intl.DateTimeFormat('de-DE',{timeZone:active().tz,weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(nowMs());}},60000);
-/* Obere Leiste wird beim Scrollen zu Milchglas und zeigt die Temperatur */
-const bar=$('bar');let barTick=false;
-function onScroll(){barTick=false;const h=$('hero');bar.classList.toggle('solid',window.scrollY>Math.max(40,h.offsetTop+h.offsetHeight*.45));}
-window.addEventListener('scroll',()=>{if(!barTick){barTick=true;requestAnimationFrame(onScroll);}},{passive:true});
+/* ---------- Seiten (seitlich wischen) ---------- */
+// Leere Themen (zum Beispiel Eis kratzen ohne Frost) werden samt Symbol ausgeblendet.
+const PAGER=$('pager'),PAGES=[...PAGER.children];
+const PI=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PG_IC={
+  home:PI('<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/>'),
+  hourly:PI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  daily:PI('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  clothes:PI('<path d="M8 4 3.5 7l2 4L8 10v10h8V10l2.5 1 2-4L16 4c-.5 1.6-2 2.6-4 2.6S8.5 5.6 8 4z"/>'),
+  details:PI('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'),
+  ice:PI('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>'),
+  sun:PI('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'),
+  photo:PI('<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3V19H4z"/><circle cx="12" cy="13.3" r="3.3"/>')
+};
+let curPg='home',pgSig='';
+const visPages=()=>PAGES.filter(p=>!p.hidden);
+function updatePages(){
+  PAGES.forEach(p=>{const s=p.dataset.sec;if(s)p.hidden=$(s).hidden;});
+  const v=visPages(),sig=v.map(p=>p.dataset.pg).join();
+  if(sig===pgSig)return;
+  pgSig=sig;if(!v.some(p=>p.dataset.pg===curPg))curPg='home';
+  $('dots').innerHTML=v.map(p=>`<button data-act="pg" data-pg="${p.dataset.pg}" aria-label="${esc(p.dataset.name)}">${PG_IC[p.dataset.pg]}</button>`).join('');
+  goPage(curPg,false);
+}
+function goPage(id,smooth){
+  const v=visPages(),i=Math.max(0,v.findIndex(p=>p.dataset.pg===id));
+  PAGER.scrollTo({left:i*PAGER.clientWidth,behavior:smooth&&!REDUCE?'smooth':'auto'});
+  setCur(v[i].dataset.pg);
+}
+function setCur(id){
+  curPg=id;$('bar').classList.toggle('sub',id!=='home');
+  document.querySelectorAll('#dots button').forEach(b=>{const on=b.dataset.pg===id;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  barSolid();
+}
+// Die obere Leiste wird zu Milchglas, sobald eine Seite in sich gescrollt ist
+function barSolid(){const p=PAGES.find(x=>x.dataset.pg===curPg);$('bar').classList.toggle('solid',!!p&&p.scrollTop>8);}
+let pgTick=false;
+PAGER.addEventListener('scroll',()=>{
+  if(pgTick)return;pgTick=true;
+  requestAnimationFrame(()=>{pgTick=false;const v=visPages(),i=Math.round(PAGER.scrollLeft/Math.max(1,PAGER.clientWidth)),p=v[Math.min(v.length-1,Math.max(0,i))];if(p&&p.dataset.pg!==curPg)setCur(p.dataset.pg);});
+},{passive:true});
+PAGES.forEach(p=>p.addEventListener('scroll',()=>{if(p.dataset.pg===curPg)barSolid();},{passive:true}));
+window.addEventListener('resize',()=>goPage(curPg,false));
+document.addEventListener('keydown',e=>{
+  if((e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||SHEETS[location.hash]||!$('shSetup').hidden)return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
+  const v=visPages(),i=v.findIndex(p=>p.dataset.pg===curPg)+(e.key==='ArrowRight'?1:-1);
+  if(v[i]){e.preventDefault();goPage(v[i].dataset.pg,true);}
+});
+
+/* ---------- Nach einigen Minuten ohne Bedienung zurück zur Startseite ---------- */
+let lastAct=Date.now();
+['pointerdown','keydown','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now();},{passive:true,capture:true}));
+function idleHome(){
+  if(Date.now()-lastAct<CONFIG.homeAfterMin*60e3||!$('shSetup').hidden)return;
+  if(SHEETS[location.hash]){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}route();}
+  if(curPg!=='home')goPage('home',false);
+  PAGES[0].scrollTop=0;
+}
+setInterval(idleHome,10000);
 
 /* ---------- Offline-Speicher (Service Worker) ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
@@ -1417,7 +1508,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   const c=LS.get('wx2.cache.'+loc.id,null);if(c&&c.d)W={d:c.d,t:c.t,stale:true,loc:loc.id};
   renderAll();
   if(SHEETS[location.hash]){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}}
-  route();onScroll();
+  route();
   refresh(false);
 })();
 window.__wx={refresh,renderAll,get W(){return W;}};
