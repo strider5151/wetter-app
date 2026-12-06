@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 3.2 vom 06.12.2026 -->
+<!-- Wetter – Version 3.3 vom 06.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -34,8 +34,16 @@ body{
   color:var(--ink);background:var(--base);min-height:100vh;-webkit-text-size-adjust:100%;
   font-variant-numeric:tabular-nums;
 }
-#scene{position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--base)}
-#scene svg{display:block;width:100%;height:100%}
+#scene{position:fixed;inset:0;z-index:-4;pointer-events:none;background:var(--base)}
+#scene svg,#wx svg{display:block;width:100%;height:100%}
+#wx{position:fixed;inset:0;z-index:-2;pointer-events:none}
+/* Figur: Frau von hinten rechts im unteren Drittel, nur auf der Kleidungsseite. Licht und Wetter wirken auch auf sie. */
+#fig{position:fixed;right:-6vw;bottom:0;z-index:-3;pointer-events:none;height:56vh;height:56svh;max-width:92vw;opacity:0;transform:translateX(6%);transition:opacity .6s,transform .6s}
+#fig img{display:block;height:100%;width:auto;max-width:none;filter:var(--figf,none)}
+#fig img:not([src]){display:none}
+body.pg-clothes #fig{opacity:1;transform:none}
+@media (min-width:700px){#fig{right:calc(50vw - 420px);height:62vh}}
+@media (prefers-reduced-motion:reduce){#fig{transition:none;transform:none}}
 #scrim{position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(6,12,34,.30) 0,rgba(6,12,34,0) 20%,rgba(6,12,34,0) 46%,rgba(6,12,34,.40) 72%,rgba(6,12,34,.62) 100%)}
 .wx-r{animation:wxr .6s linear infinite}
@@ -281,11 +289,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .bgl small{display:block;font-size:13px;color:var(--ink2);margin-top:2px;line-height:1.3}
 .bgc{position:absolute;top:12px;right:12px;background:#fff;color:var(--base);font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 10px}
 /* Figur */
-.figscene{position:relative;height:66vh;height:66svh;min-height:380px;background:var(--base)}
-.figscene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.figtop{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:2}
-.figtop .icbtn{background:rgba(0,0,0,.3)}
-.figpanel .lead{font-size:20px}
 /* Jahresansicht */
 .ystep{display:flex;align-items:center;gap:2px}
 .ystep .yy{font-size:19px;font-weight:600;min-width:3em;text-align:center}
@@ -319,6 +322,8 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
+<div id="fig" aria-hidden="true"><img id="figImg" alt="" decoding="async" onerror="this.removeAttribute('src')"></div>
+<div id="wx" aria-hidden="true"></div>
 <div id="scrim" aria-hidden="true"></div>
 
 <header class="bar" id="bar">
@@ -422,11 +427,6 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
   <div class="bglist" id="bgList"></div>
 </div>
 
-<div class="sheet" id="shFig" hidden role="dialog" aria-label="Kleidung als Figur">
-  <div class="figscene" id="figScene"></div>
-  <div class="figtop"><button class="icbtn" data-act="close" aria-label="Zurück"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
-  <div class="wrap figpanel" id="figInfo"></div>
-</div>
 
 <div class="sheet" id="shYear" hidden role="dialog" aria-label="Sonne im Jahr">
   <div class="wrap">
@@ -611,85 +611,11 @@ function svg(theme,raw,opt){
     wx+=`<g class="wx-s1"><rect x="0" y="-100" width="400" height="920" fill="url(#${P}sp)"/></g><g class="wx-s2"><rect x="0" y="-170" width="400" height="990" fill="url(#${P}sq)"/></g>`;
   }
   if(E.precip==='fog') wx+=rect(0,120,400,520,grad('fog',[[0,E.cloudCol,0],[.45,E.cloudCol,.6],[1,E.cloudCol,.25]]));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="${opt.par||'xMidYMid slice'}"${opt.label?` role="img" aria-label="${opt.label}"`:' aria-hidden="true"'}><defs>${D.join('')}</defs>${img}${shade}${opt.fg?`<g>${opt.fg}</g>`:''}${wx}</svg>`;
+  // opt.part: 'bg' nur Foto, 'wx' nur Wetterebene, sonst beides
+  const body=opt.part==='bg'?img+shade:opt.part==='wx'?wx:img+shade+wx;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="${opt.par||'xMidYMid slice'}" aria-hidden="true"><defs>${D.join('')}</defs>${body}</svg>`;
 }
-return {svg,photo,themes:THEMES,colors:raw=>prepare(raw)};
-})();
-</script>
-<script id="figure">
-const Figure=(function(){
-'use strict';
-/* Figur von hinten, im Cartoon-Stil mit zweitönigen Flächen. Alle Maße in einem Raster mit Füßen bei y = 306. */
-const f=n=>Math.round(n*10)/10;
-const h2r=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
-const r2h=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
-const mix=(a,b,t)=>{const A=h2r(a),B=h2r(b);return r2h(A.map((v,i)=>v+(B[i]-v)*t));};
-const rect=(x,y,w,h,fill,rx,x2)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx?` rx="${rx}"`:''} fill="${fill}" ${x2||''}/>`;
-const circ=(x,y,r,fill,x2)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" ${x2||''}/>`;
-function body(o){
-  const skin='#f2c6a0',skinD='#d9a47c',hair='#4a2f1d',hairL='#74502e';
-  const jc=o.jacketCol,jd=mix(jc,'#000000',.22),jl=mix(jc,'#ffffff',.25);
-  const pc=o.pantsCol,pd=mix(pc,'#000000',.22);
-  const parka=o.jacket==='parka',tee=o.jacket==='tee',short=o.pants==='short';
-  let s=`<ellipse cx="110" cy="306" rx="66" ry="9" fill="#000000" opacity=".3"/>`;
-  // Beine
-  if(short){
-    s+=rect(78,222,28,72,skin,10)+rect(114,222,28,72,skinD,10);
-    s+=rect(70,188,40,50,pc,12)+rect(110,188,40,50,pd,12);
-  } else {
-    s+=rect(74,188,36,108,pc,13)+rect(110,188,36,108,pd,13);
-    if(o.pants==='snow') s+=rect(74,250,36,5,jl,2,'opacity=".5"')+rect(110,250,36,5,jl,2,'opacity=".35"');
-  }
-  // Schuhe
-  if(o.boots){
-    const bc=o.rain?'#ffd23d':'#7a4a2a';
-    s+=rect(70,266,42,40,bc,11)+rect(108,266,42,40,mix(bc,'#000000',.2),11)+rect(70,266,42,11,mix(bc,'#ffffff',.25),5)+rect(108,266,42,11,mix(bc,'#ffffff',.12),5)+rect(68,298,46,9,'#2a2a2e',4)+rect(106,298,46,9,'#2a2a2e',4);
-  } else {
-    s+=rect(68,288,46,19,'#f6f6f6',9)+rect(106,288,46,19,'#dcdfe6',9)+rect(68,299,46,8,'#ff5a5a',4)+rect(106,299,46,8,'#d94646',4);
-  }
-  // Oberkörper
-  const w=parka?8:0;
-  s+=`<path d="M${54-w} 110Q82 99 110 97L110 ${parka?236:215}Q80 ${parka?238:215} ${48-w} ${parka?228:208}Z" fill="${jc}"/><path d="M110 97Q138 99 ${166+w} 110L${172+w} ${parka?228:208}Q140 ${parka?238:215} 110 ${parka?236:215}Z" fill="${jd}"/>`;
-  s+=`<path d="M62 116Q72 108 92 104" stroke="${jl}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`;
-  if(parka) s+=`<path d="M44 152Q110 164 176 152M42 186Q110 198 178 186" stroke="${jd}" stroke-width="3.5" fill="none" opacity=".7"/>`;
-  if(o.jacket==='rain') s+=rect(50,160,120,6,'#f2f2f2',3,'opacity=".85"');
-  if(o.jacket==='light') s+=`<path d="M62 134Q110 148 158 134" stroke="${jd}" stroke-width="3" fill="none"/>`;
-  if(o.jacket==='long') s+=rect(50,200,120,12,jd,5,'opacity=".6"');
-  // Arme
-  const aw=parka?32:26;
-  const arm=(x,c,sleeveC,hand,sd)=>{
-    let a='';
-    if(tee){a+=rect(x,112,aw,88,sd?skinD:skin,13)+rect(x,110,aw,32,c,12);}
-    else a+=rect(x,110,aw,parka?96:92,c,13);
-    return a+circ(x+aw/2,parka?206:202,parka?14:12,hand);
-  };
-  const gc=o.glovesCol||'#2b2f3a',hl=o.gloves?gc:skin,hr=o.gloves?mix(gc,'#000000',.2):skinD;
-  s+=arm(parka?30:34,jc,jc,hl,false);
-  // Hals und Kopf
-  s+=rect(98,88,24,24,skinD,6)+circ(81,66,7,skin)+circ(139,66,7,skinD)+circ(110,62,29,hair)+`<path d="M86 48Q100 36 122 39" stroke="${hairL}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`+`<path d="M110 62m-29 0a29 29 0 0 0 29 29a29 29 0 0 0 29-29" fill="${mix(hair,'#000000',.2)}" opacity=".35"/>`;
-  // Schirmstiel hinter der rechten Hand
-  if(o.umbrella) s+=`<path d="M140 36L${parka?186:178} 200" stroke="#3a2a1a" stroke-width="4.4" stroke-linecap="round"/>`;
-  s+=arm(parka?158:160,jd,jd,hr,true);
-  // Schal
-  if(o.scarf){const sc=o.scarfCol,sd=mix(sc,'#000000',.2);
-    s+=rect(84,92,52,18,sc,9)+rect(84,99,52,4,mix(sc,'#ffffff',.45),2)+rect(124,104,22,58,sd,9)+rect(124,122,22,4,mix(sc,'#ffffff',.4),2)+rect(124,134,22,4,mix(sc,'#ffffff',.4),2);}
-  else if(o.jacket==='trans') s+=`<ellipse cx="110" cy="102" rx="31" ry="12" fill="${jd}"/><ellipse cx="110" cy="99" rx="26" ry="8" fill="${jc}"/>`;
-  else if(parka) s+=`<ellipse cx="110" cy="102" rx="36" ry="14" fill="#f4e8d2"/><ellipse cx="110" cy="99" rx="30" ry="9" fill="#fff6e6"/>`;
-  // Kopfbedeckung
-  if(o.hat==='beanie'){const hc=o.hatCol,hh=mix(hc,'#ffffff',.3);
-    s+=`<path d="M79 64Q79 22 110 22Q141 22 141 64Z" fill="${hc}"/><path d="M110 22Q141 22 141 64L110 64Z" fill="#000000" opacity=".2"/>`+rect(76,50,68,17,hh,7)+`<path d="M82 58H138" stroke="${hc}" stroke-width="2" opacity=".5"/>`+circ(110,19,10.5,hh)+circ(107,16,3.4,'#ffffff','opacity=".6"');}
-  else if(o.hat==='cap'){const hc=o.hatCol;
-    s+=`<path d="M81 60Q81 28 110 28Q139 28 139 60Z" fill="${hc}"/><path d="M110 28Q139 28 139 60L110 60Z" fill="#000000" opacity=".2"/>`+rect(80,55,60,7,mix(hc,'#000000',.15),3)+rect(97,59,26,5,'#2a2a2e',2)+circ(110,29,4,mix(hc,'#ffffff',.3));}
-  else if(o.hat==='hood'){
-    s+=`<path d="M75 72Q70 22 110 20Q150 22 145 72Q147 100 126 106L94 106Q73 100 75 72Z" fill="${jc}"/><path d="M110 20Q150 22 145 72Q147 100 126 106L110 106Z" fill="#000000" opacity=".2"/>`+`<path d="M92 104Q110 114 128 104" stroke="${jl}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`+circ(100,98,2.4,'#f2f2f2')+circ(120,98,2.4,'#f2f2f2');}
-  // Regenschirm
-  if(o.umbrella){
-    s+=`<clipPath id="${o.id||'fg'}um"><path d="M40 42Q40 -14 140 -14Q240 -14 240 42Q215 29 190 42Q165 29 140 42Q115 29 90 42Q65 29 40 42Z"/></clipPath>`;
-    s+=`<path d="M40 42Q40 -14 140 -14Q240 -14 240 42Q215 29 190 42Q165 29 140 42Q115 29 90 42Q65 29 40 42Z" fill="#2f6fe0"/><g clip-path="url(#${o.id||'fg'}um)"><path d="M140 -14L90 42L140 42Z" fill="#6aa6ff"/><path d="M140 -14L190 42L240 42Z" fill="#6aa6ff"/><path d="M140 -14L240 42L240 -20Z" fill="#000000" opacity=".16"/></g>`+circ(140,-15,4,'#3a2a1a');}
-  return s;
-}
-function group(o,x,feetY,sc){return `<g transform="translate(${f(x-110*sc)} ${f(feetY-306*sc)}) scale(${sc})">${body(o)}</g>`;}
-return {group,body};
+return {svg,photo,light:raw=>light(prepare(raw)),themes:THEMES,colors:raw=>prepare(raw)};
 })();
 </script>
 <script id="app">
@@ -697,10 +623,11 @@ return {group,body};
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'3.2',
+  version:'3.3',
   datum:'06.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
-  homeAfterMin:3,       // nach so vielen Minuten ohne Bedienung zurück zur Startseite
+  homeAfterMin:3,
+  windFigKmh:22,        // ab diesem Wind (oder 1,6-fachen Böen) wehen Haare und Kleidung der Figur       // nach so vielen Minuten ohne Bedienung zurück zur Startseite
   autoRefreshMin:15,    // nach so vielen Minuten im Hintergrund neu laden
   eisVorlaufMin:15,     // so viel früher aufstehen an Eismorgen
   eisVon:4, eisBis:10   // Zeitfenster für den Eis-Hinweis (Uhr)
@@ -898,12 +825,29 @@ function seasonTheme(loc,ms,snow){
 function activeTheme(loc,env,ms){const pref=LS.get('wx2.scene','auto');return pref==='auto'?seasonTheme(loc,ms,env.snow):pref;}
 const themeName=id=>(Scene.themes.find(t=>t.id===id)||{name:id}).name;
 let sceneSig='';
+// Welches Figurbild passt: Outfit aus clothing(), dazu windstill (c) oder windig (w)
+function figKey(){
+  if(!W)return '';
+  const k=clothing(W.d,currentIdx(W.d)),o=k.o,c=W.d.current;
+  let p;
+  if(o.jacket==='rain')p='p8';
+  else if(o.umbrella&&o.jacket==='tee')p='p9';
+  else p={parka:'p1',warm:'p2',trans:'p3',light:'p4',long:'p5'}[o.jacket]||(o.pants==='short'?'p7':'p6');
+  const windy=(c.wind_speed_10m||0)>=CONFIG.windFigKmh||(c.wind_gusts_10m||0)>=CONFIG.windFigKmh*1.6;
+  return p+(windy?'w':'c');
+}
 function renderScene(force){
   const loc=active(),ms=nowMs(),env=sceneEnvFor(loc,ms),th=activeTheme(loc,env,ms);
-  const sig=[th,Math.round(env.alt*2),Math.round(env.cover*10),env.precip,env.snow,Math.round(env.mAlt/3),Math.round(env.mk*20)].join('|');
+  const fk=figKey(),sig=[th,Math.round(env.alt*2),Math.round(env.cover*10),env.precip,env.snow,fk].join('|');
   if(!force&&sig===sceneSig)return;
   sceneSig=sig;
-  $('scene').innerHTML=Scene.svg(th,env,{id:'bg',reduce:REDUCE});
+  $('scene').innerHTML=Scene.svg(th,env,{id:'bg',part:'bg'});
+  $('wx').innerHTML=Scene.svg(th,env,{id:'wx',part:'wx'});
+  // Figur: Bild nach Kleidung und Wind, Licht nach Tageszeit und Wolken
+  const im=$('figImg');
+  if(fk){const src='fig/'+fk+'.webp';if(im.getAttribute('src')!==src)im.src=src;}else im.removeAttribute('src');
+  const lt=Scene.light(env);
+  im.style.setProperty('--figf',['none','brightness(.88) saturate(.82)','brightness(.82) sepia(.22) saturate(1.1)','brightness(.5) saturate(.55) hue-rotate(10deg)'][lt]);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',Scene.colors(env).skyTop);
 }
 
@@ -963,7 +907,7 @@ function renderClothes(){
   el.innerHTML=ch('shirt','Was du jetzt anziehst')+'<div class="lead">'+esc(k.lead)+'</div><div class="chips">'
     +k.items.map(x=>'<span class="chip">'+esc(x)+'</span>').join('')
     +k.extra.map(x=>'<span class="chip warn">'+esc(x)+'</span>').join('')
-    +'</div><div class="why">'+esc(k.why)+'</div><div style="margin-top:14px"><button class="linkbtn" data-act="openFig">Als Figur ansehen</button></div>';
+    +'</div><div class="why">'+esc(k.why)+'</div>';
 }
 function renderHourly(){
   const el=$('cHourly');if(!W){el.hidden=true;return;}
@@ -1132,7 +1076,6 @@ async function refresh(force){
   finally{$('btnRefresh').classList.remove('spin');}
   renderAll();
   if(location.hash==='#orte')renderLocs();
-  if(location.hash==='#figur')renderFig();
 }
 function switchTo(id){
   activeId=id;locs.forEach(l=>{l.isDefault=l.id===id;});saveLocs();W=null;werr=false;wkOff=0;
@@ -1239,7 +1182,7 @@ function renderBg(){
   const env={alt:28,az:200,mAlt:-30,mAz:60,mk:.5,mw:true,cover:.15,precip:'none',pint:.4,snow:false};
   const cards=[{id:'auto',name:'Automatisch',desc:'Folgt der Jahreszeit, jetzt: '+themeName(autoTh)+(real.snow?' mit Schnee':''),th:autoTh,env:Object.assign({},env,{snow:real.snow&&autoTh==='winter'})}]
     .concat(Scene.themes.map(t=>({id:t.id,name:t.name,desc:t.desc,th:t.id,env})));
-  $('bgList').innerHTML=cards.map((c,i)=>`<button class="bgcard${c.id===pref?' on':''}" data-act="bgpick" data-id="${c.id}" aria-label="${esc(c.name)}">${Scene.svg(c.th,c.env,{id:'b'+i,reduce:true})}<span class="bgl"><b>${esc(c.name)}</b><small>${esc(c.desc)}</small></span>${c.id===pref?'<span class="bgc">Ausgewählt</span>':''}</button>`).join('');
+  $('bgList').innerHTML=cards.map((c,i)=>`<button class="bgcard${c.id===pref?' on':''}" data-act="bgpick" data-id="${c.id}" aria-label="${esc(c.name)}">${Scene.svg(c.th,c.env,{id:'b'+i,part:'bg'})}<span class="bgl"><b>${esc(c.name)}</b><small>${esc(c.desc)}</small></span>${c.id===pref?'<span class="bgc">Ausgewählt</span>':''}</button>`).join('');
   const sel=$('bgList').querySelector('.bgcard.on');
   if(sel)requestAnimationFrame(()=>{$('bgList').scrollLeft=sel.offsetLeft-($('bgList').clientWidth-sel.offsetWidth)/2;});
 }
@@ -1276,14 +1219,6 @@ async function doInstall(){
 }
 
 /* ---------- Figur ---------- */
-function renderFig(){
-  if(!W)return;
-  const loc=active(),ms=nowMs(),env=sceneEnvFor(loc,ms),th=activeTheme(loc,env,ms),k=clothing(W.d,currentIdx(W.d));
-  $('figScene').innerHTML=Scene.svg(th,env,{id:'fg',reduce:REDUCE,label:'Figur mit der passenden Kleidung, von hinten gesehen',fg:Figure.group(k.o,200,648,.95)});
-  $('figInfo').innerHTML='<div class="card">'+ch('shirt','Das trägt die Figur')+'<div class="lead">'+esc(k.lead)+'</div><div class="chips">'
-    +k.items.map(x=>'<span class="chip">'+esc(x)+'</span>').join('')+k.extra.map(x=>'<span class="chip warn">'+esc(x)+'</span>').join('')
-    +'</div><div class="why">'+esc(k.why)+'</div></div>';
-}
 
 /* ---------- Jahresansicht ---------- */
 const MON3=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
@@ -1365,7 +1300,7 @@ function renderYear(){
 function refreshTable(){const loc=active();$('ytable').innerHTML=tableHtml(loc);document.querySelectorAll('#mchips button').forEach(b=>b.classList.toggle('on',+b.dataset.m===Y.month));document.querySelectorAll('.segy button').forEach(b=>b.classList.toggle('on',b.dataset.mode===Y.mode));}
 
 /* ---------- Navigation (Zurück-Taste schließt Fenster) ---------- */
-const SHEETS={'#orte':'shLoc','#jahr':'shYear','#hintergrund':'shBg','#figur':'shFig','#einstellungen':'shSet'};
+const SHEETS={'#orte':'shLoc','#jahr':'shYear','#hintergrund':'shBg','#einstellungen':'shSet'};
 function route(){
   const h=location.hash;let any=!$('shSetup').hidden;
   for(const k in SHEETS){
@@ -1374,7 +1309,6 @@ function route(){
       if(k==='#orte'){armed=null;$('geoMsg2').textContent='';renderLocs();locs.forEach(l=>loadWeather(l,false).then(()=>{if(location.hash==='#orte')renderLocs();}).catch(()=>{}));}
       else if(k==='#jahr'){if(Y.year==null||Y.locId!==active().id){const p=parts(nowMs(),active().tz);Y.year=p.y;Y.month=p.m;Y.sel=-1;}renderYear();el.scrollTop=0;}
       else if(k==='#hintergrund')renderBg();
-      else if(k==='#figur'){if(!W){location.hash='';return;}renderFig();el.scrollTop=0;}
       else if(k==='#einstellungen'){instHint=false;renderSet();}
     }
     el.hidden=!show;if(show)any=true;
@@ -1396,7 +1330,6 @@ document.addEventListener('click',e=>{
   if(a==='openLoc'){if(!$('shSetup').hidden)return;openSheet('orte');}
   else if(a==='openBg')openSheet('hintergrund');
   else if(a==='openSet')openSheet('einstellungen');
-  else if(a==='openFig')openSheet('figur');
   else if(a==='openYear'){const loc=active(),p=parts(nowMs(),loc.tz);Y.year=p.y;Y.month=p.m;Y.sel=-1;Y.days=null;openSheet('jahr');}
   else if(a==='close')closeSheet();
   else if(a==='refresh')refresh(true);
@@ -1460,6 +1393,7 @@ function goPage(id,smooth){
 }
 function setCur(id){
   curPg=id;$('bar').classList.toggle('sub',id!=='home');
+  document.body.className=document.body.className.replace(/\bpg-\S+/g,'').trim()+' pg-'+id;
   document.querySelectorAll('#dots button').forEach(b=>{const on=b.dataset.pg===id;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   barSolid();
 }
