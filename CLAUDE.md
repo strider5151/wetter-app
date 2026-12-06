@@ -9,6 +9,7 @@
 
 ## Regeln
 
+- **Live schalten immer automatisch:** Nach jeder fertigen Änderung den Pull Request ohne Rückfrage nach `main` übernehmen (Squash-Merge per `gh api`), damit die Pages-Seite aktualisiert. Nicht als Entwurf liegen lassen.
 - **Öffentliches Repo:** nichts Persönliches. Kein Wohnort, keine PLZ, keine Koordinaten im Code oder in Dateien. Der Standardort wird beim ersten Start abgefragt (Suche oder „Meinen Standort verwenden“) und nur im Browser gespeichert.
 - Eine Datei `index.html` (CSS und JS inline). Dazu `manifest.webmanifest`, `sw.js` (Offline-Speicher), `icons/` und `img/` (Hintergrundfotos).
 - Figur: echte Pexels-Fotos von Frauen von hinten/seitlich hinten, ganze Person freigestellt, `fig/<outfit><variante>.webp` (p1 sehr kalt … p8 Regen, `w` = windig). Gesicht/Auge darf nicht erkennbar sein. Kein Einfärben, keine Kleidungsmasken: andere Farben = andere Motive.
