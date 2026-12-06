@@ -1,7 +1,7 @@
 /* Offline-Speicher für die Wetter-App.
    Seite: erst aus dem Netz (damit Updates sofort ankommen), sonst aus dem Speicher.
    Icons, Manifest und Hintergrundfotos: aus dem Speicher (Fotos werden beim ersten Anzeigen gemerkt). Wetterdaten laufen nicht über diesen Speicher, die App puffert sie selbst. */
-const CACHE = 'wetter-v3.6';
+const CACHE = 'wetter-v3.7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

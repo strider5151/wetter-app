@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 3.6 vom 06.12.2026 -->
+<!-- Wetter – Version 3.7 vom 06.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -111,6 +111,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .dots svg{display:block}
 @media (prefers-reduced-motion:reduce){.dots button{transition:none}}
 
+.dash{display:grid;gap:8px;margin:0 0 8px}
+.dgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 10px;border-radius:var(--ri);background:rgba(20,30,70,.38);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:inset 0 0 0 1px var(--hair);min-width:0}
+.dt>svg{display:block;color:#fff;opacity:.92}
+.dt b{font-size:16px;font-weight:600;white-space:nowrap;line-height:1.1}
+.dt small{font-size:11.5px;color:var(--ink3);white-space:nowrap;line-height:1}
+.dh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dh .dt{gap:4px}
+.dh .tt{font-size:12.5px;color:var(--ink2);font-weight:500}
+.dh .dt b{font-size:19px}
+.dh .rr{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--ink2)}
+@media (max-height:800px){.status{display:none}.hl{margin-top:6px}.cond{font-size:22px}.dash{gap:6px;margin-bottom:6px}.dgr,.dh{gap:6px}.dh .dt b{font-size:17px}.dh .dt>svg{width:28px;height:28px}.icebanner{padding:9px 12px;font-size:14px}}
+@media (max-height:720px){.dt{padding:7px 4px 6px;gap:2px}.pin.home{padding-top:calc(env(safe-area-inset-top) + 52px);padding-bottom:calc(env(safe-area-inset-bottom) + 72px)}.dh .dt>svg{width:24px;height:24px}.dgr .dt>svg{width:22px;height:22px}.temp{font-size:clamp(84px,28vw,120px)}.hicon svg{width:72px;height:72px}.hero{padding:4px 6px 6px}.temp{font-size:clamp(72px,24vw,100px)}.hdate{font-size:13.5px}.dt b{font-size:15px}}
 .hero{flex:1;padding:10px 6px 24px;text-shadow:0 2px 20px rgba(0,0,0,.32)}
 .hdate{font-size:15px;color:var(--ink2)}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
@@ -405,6 +418,7 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
     <div class="status" id="status"></div>
   </section>
 
+  <div class="dash" id="dash" hidden></div>
   <div class="icebanner" id="iceBanner" hidden></div>
   <div id="msgs"></div>
  </div></div>
@@ -951,7 +965,7 @@ if(/[?&]dbg/.test(location.search))window.__Wx=Wx;
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'3.6',
+  version:'3.7',
   datum:'06.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
   homeAfterMin:3,        // nach so vielen Minuten ohne Bedienung zurück zur Startseite
@@ -1279,6 +1293,43 @@ function renderScene(force){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',Scene.colors(env).skyTop);
 }
 
+
+/* ---------- Startseite: Übersicht mit Symbolen ---------- */
+const DI=(p,sz)=>`<svg width="${sz||26}" height="${sz||26}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const DIC={
+  hum:'<path d="M12 3.5S5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 3.5 12 3.5z"/><path d="M9.5 15.5a2.6 2.6 0 0 0 2.5 2"/>',
+  rain:'<path d="M7 15.5a4.5 4.5 0 0 1-.4-9 5.6 5.6 0 0 1 10.8 1.2A3.9 3.9 0 0 1 17 15.5z"/><path d="M8.5 18.5l-1 2M12.5 18.5l-1 2M16.5 18.5l-1 2"/>',
+  wind:'<path d="M3 9h11a2.6 2.6 0 1 0-2.4-3.5M3 14h15a2.8 2.8 0 1 1-2.6 3.8M3 19h7"/>',
+  rise:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5M9.5 6.5 12 4l2.5 2.5"/>',
+  set:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 9V4M9.5 6.5 12 9l2.5-2.5"/>',
+  cam:'<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.3" r="3.4"/>'
+};
+function renderDash(loc){
+  const el=$('dash');if(!el)return;
+  const now=nowMs(),p=parts(now,loc.tz),tz=loc.tz,s=Solar.sunTimes(p.y,p.m,p.d,loc.lat,loc.lon);
+  // nächstes Fotolicht
+  const td=addDays(p.y,p.m,p.d,1),tm=Solar.sunTimes(td.y,td.m,td.d,loc.lat,loc.lon);let nx=null;
+  for(const pair of [s,tm]){for(const w of WINS){const a=pair[w[3]],b=pair[w[4]];if(a!=null&&b!=null&&now<b){nx={w,a,b,tom:pair===tm};break;}}if(nx)break;}
+  const tile=(ic,val,sub,lab)=>`<div class="dt" role="group" aria-label="${esc(lab)}">${DI(ic)}<b>${val}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  let hum='–',rn='–',rsub='',wd='–',wsub='';
+  let hours='';
+  if(W){
+    const d=W.d,c=d.current,h=d.hourly,idx=currentIdx(d);
+    hum=Math.round(c.relative_humidity_2m)+' %';
+    const pv=h.precipitation_probability&&h.precipitation_probability[idx];rn=P(pv);rsub=(c.precipitation>0?c.precipitation.toFixed(1)+' mm':'');
+    wd=Math.round(c.wind_speed_10m)+' km/h';wsub=c.wind_direction_10m!=null?['N','NO','O','SO','S','SW','W','NW'][Math.round(((c.wind_direction_10m%360)+360)%360/45)%8]:'';
+    for(const k of [3,6,9,12]){const i=idx+k;if(i>=h.time.length)break;
+      const v=h.precipitation_probability&&h.precipitation_probability[i];
+      hours+=`<div class="dt" role="group"><span class="tt">${h.time[i].slice(11,13)} Uhr</span>${wIcon(h.weather_code[i],h.is_day[i]===1,34)}<b>${T(h.temperature_2m[i])}°</b><span class="rr">${dropSvg}${P(v)}</span></div>`;}
+  }
+  const photo=nx?hm(nx.a,tz):'–',psub=nx?(nx.w[2]==='gold'?'Gold':'Blau')+(nx.tom?' morgen':''):'';
+  el.innerHTML=`<div class="dgr">`
+    +tile(DIC.hum,hum,'','Luftfeuchtigkeit')+tile(DIC.rain,rn,rsub,'Regenwahrscheinlichkeit')+tile(DIC.wind,wd,wsub,'Wind')
+    +tile(DIC.rise,hm(s.rise,tz),'','Sonnenaufgang')+tile(DIC.set,hm(s.set,tz),'','Sonnenuntergang')+tile(DIC.cam,photo,psub,'Nächstes Fotolicht')
+    +`</div>`+(hours?`<div class="dh">${hours}</div>`:'');
+  el.hidden=false;
+}
+
 /* ---------- Anzeige ---------- */
 function renderHero(loc){
   $('locName').textContent=loc.name;
@@ -1493,7 +1544,7 @@ function renderPhoto(loc){
 function renderFoot(){$('foot').innerHTML='Wetterdaten: Open-Meteo.com. Fotos: Pexels. Sonne und Mond werden auf dem Gerät berechnet.<br>Version '+VERSION+' vom '+CONFIG.datum;}
 function renderAll(){
   const loc=active();loc.tz=safeTz(loc.tz||Intl.DateTimeFormat().resolvedOptions().timeZone);
-  renderScene();renderHero(loc);renderHourly();renderDaily();renderClothes();renderDetails();renderIce();renderSun(loc);renderPhoto(loc);renderFoot();
+  renderScene();renderHero(loc);renderDash(loc);renderHourly();renderDaily();renderClothes();renderDetails();renderIce();renderSun(loc);renderPhoto(loc);renderFoot();
   updatePages();
 }
 async function refresh(force){
