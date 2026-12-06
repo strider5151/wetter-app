@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 3.6 vom 06.12.2026, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 3.7 vom 06.12.2026, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -21,6 +21,8 @@
 - Testen: `.claude/launch.json` startet `python -m http.server` auf Port 8791, Handybreite 412 px prüfen.
 
 ## Funktionen
+
+- Startseite = Dashboard (`renderDash`, `#dash`): Kacheln mit Symbolen für Luftfeuchte, Regenchance, Wind, Sonnenaufgang, Sonnenuntergang, nächstes Fotolicht, dazu 4 Stundenwerte im 3-Std-Rhythmus (+3/+6/+9/+12 h). Muss ohne Scrollen auf die Seite passen (geprüft 412×880 und 360×700).
 
 - **Zwei Hintergrundmodi** (Einstellungen > Hintergrund, `wx2.mode` = `anim` Standard | `photo`): *Animation* nutzt nur Fotos ohne sichtbares Wetter (keine „bedeckt“-Fotos, `TAGS` im Scene-Modul schließt Fotos mit Nebel/Schneefall aus; Licht nur sonnig/Dämmerung/Nacht) und legt Wetter als Canvas-Animation `Wx` (`<canvas id="wxc">`, z-index −2: über Foto und Figur, unter allen Flächen) darüber. *Foto* wie bisher (alle Fotos, Wetter im Bild, SVG-Ebene). Neue Fotos mit sichtbarem Wetter in `TAGS` eintragen.
 - `Wx`: Wolken, Nebel, Regen mit Bodenspritzern, Schnee, Gewitter (Blitz, Aufhellen), Wind (Böen, Laub/Blüten/Staub je Motiv, Figur wiegt sich per `--sw`); Windrichtung aus `wind_direction_10m`. Stimmung (Helligkeit/Sättigung) per `--mb`/`--ms` auf `#scene` und `#fig`. Pausiert bei Fenstern/Hintergrund, senkt bei Ruckeln selbst die Qualität, Option „Sparsam“ (`wx2.fxq`). „Wetter ausprobieren“ (`DEMO`, `DEMOS`) zeigt jedes Wetter bis „Beenden“. Test: `?dbg` stellt `window.__Wx` bereit.
