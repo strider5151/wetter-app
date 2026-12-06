@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 4.1 vom 06.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 4.2 vom 06.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -21,6 +21,8 @@
 - Testen: `.claude/launch.json` startet `python -m http.server` auf Port 8791, Handybreite 412 px prüfen.
 
 ## Funktionen
+
+- Updates: `sw.js` lädt die Seite mit `cache:'no-store'` (GitHub Pages cached 10 Min.), und `checkUpdate` in der App vergleicht beim Start und beim Zurückkehren die Versionsnummer mit der Seite im Netz und lädt einmal neu. Pages braucht nach dem Merge ca. 2 bis 3 Min.
 
 - Sonnenfärbung: `#tint` (CSS `--tc`/`--ta`) färbt Foto und Figur nach Sonnenhöhe (`TINT`, `sunTint` in `applyFx`): golden ab ca. 8°, rötlich um 0°, violett bei −5°, weniger bei Bewölkung. Eigene Dämmerungsfotos gibt es zusätzlich (Licht 2).
 - Schnee am Ort: `snowWhy(d)` (Schneehöhe ≥ 3 cm, Schneefall ≥ 0,5 cm in 24 Std. oder Schneecode); der Grund steht im Hintergrund-Reiter neben „Automatisch“. Winterbild ohne Schnee: dort nachsehen, ob ein Foto fest gewählt ist (Automatisch aus).
