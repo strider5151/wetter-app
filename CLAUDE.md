@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 4.3 vom 26.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 4.4 vom 26.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -36,6 +36,9 @@
 - **Zwei Hintergrundmodi** (Einstellungen > Hintergrund, `wx2.mode` = `anim` Standard | `photo`): *Animation* nutzt nur Fotos ohne sichtbares Wetter (keine „bedeckt“-Fotos, `TAGS` im Scene-Modul schließt Fotos mit Nebel/Schneefall aus; Licht nur sonnig/Dämmerung/Nacht) und legt Wetter als Canvas-Animation `Wx` (`<canvas id="wxc">`, z-index −2: über Foto und Figur, unter allen Flächen) darüber. *Foto* wie bisher (alle Fotos, Wetter im Bild, SVG-Ebene). Neue Fotos mit sichtbarem Wetter in `TAGS` eintragen.
 - `Wx`: Wolken, Nebel, Regen mit Bodenspritzern, Schnee, Gewitter (Blitz, Aufhellen), Wind (Böen, Laub/Blüten/Staub je Motiv, Figur wiegt sich per `--sw`); Windrichtung aus `wind_direction_10m`. Stimmung (Helligkeit/Sättigung) per `--mb`/`--ms` auf `#scene` und `#fig`. Pausiert bei Fenstern/Hintergrund, senkt bei Ruckeln selbst die Qualität, Option „Sparsam“ (`wx2.fxq`). „Wetter ausprobieren“ (`DEMO`, `DEMOS`) zeigt jedes Wetter bis „Beenden“. Test: `?dbg` stellt `window.__Wx` bereit.
 
+- Mond (`#moon`, `#moonCap`, `renderMoon`, `placeMoon`, `drawMoon`, `moonState`): nach Sonnenuntergang auf der Startseite, echtes Foto `img/moon.webp` (Vollmondscheibe), Schatten nach berechneter Phase, Neigung wie am Himmel des Ortes. Liegt über dem Hintergrundfoto, unter der Wetter-Animation; Wolken dämpfen ihn, in der Dämmerung blendet er ein. Unter dem Horizont klein und blass. Beschriftung: Phase, Prozent, nächster Auf- oder Untergang; Antippen öffnet „Sonne und Mond“. Dort Mondbild, Auf-/Untergang, nächster Voll- und Neumond. Berechnung in `Solar` (`moonPos`, `moonTimes`, `moonNext`, `bearing`), gegen astronomy-engine geprüft: Auf-/Untergang ±2 Min.
+- Hintergrundfotos dürfen keinen eigenen Mond zeigen (sonst zwei Monde); aus `summer-3`, `fields-3`, `suburb-2` wurde er wegretuschiert.
+
 - Aufbau: jedes Thema ist eine eigene Bildschirmseite (Jetzt, Stündlich, 7 Tage, Kleidung, Details, Eis kratzen, Sonne und Mond, Fotolicht), seitlich wischen, unten kleine Symbolleiste. Leere Themen (z. B. Eis ohne Frost) fallen samt Symbol weg. Am PC: Pfeiltasten
 - Oben rechts: auf der Startseite Aktualisieren und Zahnrad, auf allen anderen Seiten nur das Home-Symbol
 - Nach 3 Minuten ohne Bedienung (`CONFIG.homeAfterMin`) zurück zur Startseite, offene Fenster schließen
@@ -55,7 +58,7 @@
 
 ## Arbeitsnotizen
 
-- Chronik 06.12.2026: 3.5 Winter ohne Schnee und mehr Fotos, 3.6 Animationsmodus (`Wx`), 3.7 Dashboard-Startseite (`renderDash`), 3.8 Wetterfotos nur bei passendem Wetter (`TAGS`/`okPhoto`), 3.9 kurzer Frost-Hinweis (nur heute/morgen), 4.0 Jahreszeiten-Farben. 26.12.2026: 4.3 Umbau nach vollständiger Begutachtung durch Codex (Offline-Daten, Service Worker, Bildrate, Lesbarkeit, Bedienung).
+- Chronik 06.12.2026: 3.5 Winter ohne Schnee und mehr Fotos, 3.6 Animationsmodus (`Wx`), 3.7 Dashboard-Startseite (`renderDash`), 3.8 Wetterfotos nur bei passendem Wetter (`TAGS`/`okPhoto`), 3.9 kurzer Frost-Hinweis (nur heute/morgen), 4.0 Jahreszeiten-Farben. 26.12.2026: 4.3 Umbau nach vollständiger Begutachtung durch Codex (Offline-Daten, Service Worker, Bildrate, Lesbarkeit, Bedienung), 4.4 Mond am Nachthimmel.
 - Ablauf pro Änderung: Branch `main-5ucefj`, `git pull --rebase origin main`, bei Squash-Merges `git reset --hard origin/main` und mit `--force-with-lease` pushen, PR per `gh api`, Squash-Merge, `CONFIG.version`/`datum`, Kopfkommentar und `sw.js` `CACHE` hochzählen.
 - Tests: Playwright mit lokalem `python3 -m http.server 8791`, Ort per `localStorage` (`wx2.locs` mit `isDefault:true`, `wx2.active`; Werte als JSON, auch `wx2.scene`). Open-Meteo lieferte zeitweise 429 oder war blockiert: Antwort per `page.route('**/api.open-meteo.com/**')` mit erfundenen Daten ersetzen (Felder siehe `url`-Funktion in `loadWeather`). `?dbg` stellt `window.__Wx` bereit (`strike()`, `state()`).
 - Prüfgrößen für die Startseite: 412×880, 412×740 und 360×700, ohne Scrollen, auch mit −12°, „Gefrierender Regen“ und zwei Frosttagen. Media-Queries für niedrige Bildschirme müssen hinter den normalen Regeln stehen.

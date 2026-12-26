@@ -2,8 +2,8 @@
    Seite: erst aus dem Netz (damit Updates sofort ankommen), bei Fehlern oder nach 4 Sekunden Warten aus dem Speicher.
    Fotos, Figuren, Icons: aus dem Speicher (beim ersten Anzeigen gemerkt). Wetterdaten puffert die App selbst.
    CACHE zieht mit jeder Version mit. IMG bleibt über Versionen erhalten: nur hochzählen, wenn ein vorhandenes Bild ersetzt wurde. */
-const CACHE = 'wetter-v4.3';
-const IMG = 'wetter-img-1', IMG_MAX = 160;
+const CACHE = 'wetter-v4.4';
+const IMG = 'wetter-img-2', IMG_MAX = 160;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 const ROOT = new URL('./', self.location).pathname;
 
