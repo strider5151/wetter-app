@@ -5,7 +5,7 @@
 - **Adresse:** https://strider5151.github.io/wetter-app/
 - **Repo:** https://github.com/strider5151/wetter-app (öffentlich, weil Pages kostenlos nur öffentlich geht)
 - **Chat-Name:** `Wetter App - Github App` (Abschnitt Github Apps)
-- **Stand:** Version 4.2 vom 06.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
+- **Stand:** Version 4.3 vom 26.12.2026, Startseite als Dashboard, Flächenfarben nach Jahreszeit, Wetter-Animation (Standard) über den Fotos, Seiten zum seitlichen Wischen, Premium-Design im Stil von One UI, echte Fotos als Hintergrund, Figur als echtes Foto (Pexels, freigestellt), Einstellungen mit Reitern
 
 ## Regeln
 
@@ -15,14 +15,16 @@
 - Figur: echte Pexels-Fotos von Frauen von hinten/seitlich hinten, ganze Person freigestellt, `fig/<outfit><variante>.webp` (p1 sehr kalt … p8 Regen, `w` = windig). Gesicht/Auge darf nicht erkennbar sein. Kein Einfärben, keine Kleidungsmasken: andere Farben = andere Motive.
 - Hintergründe: 10 Motive (spring, summer, autumn, winter, frost = Winter ohne Schnee, city, suburb, fields, river, lighthouse) × 4 Lichtstimmungen als `img/<motiv>-<0..3>.jpg` (0 sonnig, 1 bedeckt, 2 Dämmerung, 3 Nacht), 900 × 1600, JPG Qualität 74. Die Jahreszeiten-Motive haben mehrere Fotos je Stimmung (`<motiv>-<licht>-<n>.jpg`, Anzahl in `VAR` im Scene-Modul), Vorschaubilder in `img/t/`. Fotos von Pexels (freie Lizenz), `spring-0` aus Canva. Quellen in `img/QUELLEN.md`. Kein Cartoon-Look mehr.
 - **Fotoregel:** nur Bodenansicht auf Augenhöhe mit Weg/Boden im unteren Bilddrittel, keine Drohnen-/Obersichtfotos, keine Personen. Die Figur steht unten rechts im Bild, sie muss dort glaubwürdig hineinpassen.
-- Motivwahl automatisch: Schnee am Ort (Schneehöhe ≥ 1 cm, Schneefall in 24 h oder aktueller Schneecode) → `winter`; sonst Dez–Feb → `frost`, Mär–Mai `spring`, Jun–Aug `summer`, Sep–Nov `autumn`. Welches Foto: pro Tag wechselnd (`dayPick`), außer fest gewählt.
+- Motivwahl automatisch: Schnee am Ort (`snowWhy`: Schneehöhe ≥ 3 cm, Schneefall ≥ 0,5 cm in 24 h oder aktueller Schneecode) → `winter`; sonst Dez–Feb → `frost`, Mär–Mai `spring`, Jun–Aug `summer`, Sep–Nov `autumn`. Welches Foto: pro Tag wechselnd (`dayPick`), außer fest gewählt.
 - Figur wird an das Foto angepasst: `gradeFigure` misst Helligkeit und Farbe im Standbereich und setzt Helligkeit, Sättigung und Farbstich (Multiply über der Figur).
-- Bei jeder Änderung `CONFIG.version`/`CONFIG.datum` im Script und den Kommentar im `<head>` hochzählen, in `sw.js` den Namen `CACHE` mitziehen (sonst hängt das Handy an der alten Version).
+- Bei jeder Änderung `CONFIG.version`/`CONFIG.datum` im Script und den Kommentar im `<head>` hochzählen, in `sw.js` den Namen `CACHE` mitziehen (sonst hängt das Handy an der alten Version). `IMG` (Fotospeicher, bleibt über Versionen) nur hochzählen, wenn ein vorhandenes Bild unter gleichem Namen ersetzt wurde.
 - Testen: `.claude/launch.json` startet `python -m http.server` auf Port 8791, Handybreite 412 px prüfen.
 
 ## Funktionen
 
-- Updates: `sw.js` lädt die Seite mit `cache:'no-store'` (GitHub Pages cached 10 Min.), und `checkUpdate` in der App vergleicht beim Start und beim Zurückkehren die Versionsnummer mit der Seite im Netz und lädt einmal neu. Pages braucht nach dem Merge ca. 2 bis 3 Min.
+- Updates: `sw.js` lädt die Seite mit `cache:'no-store'` (GitHub Pages cached 10 Min.), und `checkUpdate` in der App vergleicht beim Start und beim Zurückkehren (höchstens alle 10 Min.) die Versionsnummer mit der Seite im Netz und lädt nur bei höherer Nummer einmal neu. Pages braucht nach dem Merge ca. 2 bis 3 Min.
+
+- Zeit und alte Daten: „jetzt“ und „heute“ kommen aus der Uhr am Ort (`nowKey`, `currentIdx`, `todayDS`), nie aus `d.current.time`. Aktuelle Werte immer über `curOf(d)` lesen, nicht `d.current`: Messwerte älter als `CONFIG.altMin` (90 Min.) werden durch die Stundenvorhersage ersetzt, Unbekanntes bleibt `null` und wird als „–“ gezeigt (`num()` prüfen, nie null als 0 rechnen). Hinweis „Offline · Stand 24.12., 18:59 Uhr“ im `#status`. `tick()` lädt jede Viertelstunde von selbst nach; `inflight` erlaubt eine Abfrage pro Ort.
 
 - Sonnenfärbung: `#tint` (CSS `--tc`/`--ta`) färbt Foto und Figur nach Sonnenhöhe (`TINT`, `sunTint` in `applyFx`): golden ab ca. 8°, rötlich um 0°, violett bei −5°, weniger bei Bewölkung. Eigene Dämmerungsfotos gibt es zusätzlich (Licht 2).
 - Schnee am Ort: `snowWhy(d)` (Schneehöhe ≥ 3 cm, Schneefall ≥ 0,5 cm in 24 Std. oder Schneecode); der Grund steht im Hintergrund-Reiter neben „Automatisch“. Winterbild ohne Schnee: dort nachsehen, ob ein Foto fest gewählt ist (Automatisch aus).
@@ -42,7 +44,9 @@
 - Aktuell: Temperatur, Zustand, Höchst/Tiefst, gefühlt; Detail-Kacheln: gefühlt, Luftfeuchte, Wind mit Kompass und Böen, UV-Index, Regen, Luftdruck
 - Stündliche Vorhersage (25 Std., Temperaturkurve, Regen-%), 7 Tage und Woche Mo–So mit Temperatur-Balken
 - Kleidungsempfehlung, auch als Figur von hinten
-- Eis-kratzen-Hinweis: bei ≤ 0 °C zwischen 4 und 10 Uhr, Aufstehzeit minus 15 Min.
+- Eis-kratzen-Hinweis: bei ≤ 0 °C zwischen 4 und 10 Uhr, Aufstehzeit minus 15 Min. (steht bei nur einem Frosttag auch im Hinweis der Startseite). Ohne Frost in 7 Tagen fällt die Seite weg
+- Stündlich: Satz mit Höchstwert, Tiefstwert der kommenden Nacht und nächstem trockenen Zeitfenster (`dryWindow`)
+- Tag- und Nachtsymbol der Tage aus den Stundenwerten (`ix().dn`); Fotolicht zeigt die nächsten 4 Fenster mit Wettersymbol
 - Sonne und Mond, Fotolicht (Golden/Blaue Stunde), Jahresansicht
 - Fotohintergründe nach Jahreszeit (oder fest gewählt), Lichtstimmung nach Sonnenstand und Bewölkung, Regen/Schnee/Nebel als bewegte Ebene darüber
 - Zahnrad: Reiter „Allgemein“ (Orte, Als App speichern), „Farbtypen“ (Figur groß, Auto/Frühling/Sommer/Herbst/Winter, Palette nur zur Anzeige, alle Motive), „Hintergrund“ (alle Fotos, Schalter Automatisch, Licht nach Tageszeit, Foto wechselt täglich; Antippen legt genau ein Foto fest)
@@ -51,13 +55,16 @@
 
 ## Arbeitsnotizen
 
-- Chronik 06.12.2026: 3.5 Winter ohne Schnee und mehr Fotos, 3.6 Animationsmodus (`Wx`), 3.7 Dashboard-Startseite (`renderDash`), 3.8 Wetterfotos nur bei passendem Wetter (`TAGS`/`okPhoto`), 3.9 kurzer Frost-Hinweis (nur heute/morgen), 4.0 Jahreszeiten-Farben.
+- Chronik 06.12.2026: 3.5 Winter ohne Schnee und mehr Fotos, 3.6 Animationsmodus (`Wx`), 3.7 Dashboard-Startseite (`renderDash`), 3.8 Wetterfotos nur bei passendem Wetter (`TAGS`/`okPhoto`), 3.9 kurzer Frost-Hinweis (nur heute/morgen), 4.0 Jahreszeiten-Farben. 26.12.2026: 4.3 Umbau nach vollständiger Begutachtung durch Codex (Offline-Daten, Service Worker, Bildrate, Lesbarkeit, Bedienung).
 - Ablauf pro Änderung: Branch `main-5ucefj`, `git pull --rebase origin main`, bei Squash-Merges `git reset --hard origin/main` und mit `--force-with-lease` pushen, PR per `gh api`, Squash-Merge, `CONFIG.version`/`datum`, Kopfkommentar und `sw.js` `CACHE` hochzählen.
 - Tests: Playwright mit lokalem `python3 -m http.server 8791`, Ort per `localStorage` (`wx2.locs` mit `isDefault:true`, `wx2.active`; Werte als JSON, auch `wx2.scene`). Open-Meteo lieferte zeitweise 429 oder war blockiert: Antwort per `page.route('**/api.open-meteo.com/**')` mit erfundenen Daten ersetzen (Felder siehe `url`-Funktion in `loadWeather`). `?dbg` stellt `window.__Wx` bereit (`strike()`, `state()`).
-- Prüfgrößen für die Startseite: 412×880 und 360×700, ohne Scrollen.
+- Prüfgrößen für die Startseite: 412×880, 412×740 und 360×700, ohne Scrollen, auch mit −12°, „Gefrierender Regen“ und zwei Frosttagen. Media-Queries für niedrige Bildschirme müssen hinter den normalen Regeln stehen.
+- `--glass` steht auf `body`, nicht auf `:root`, sonst folgt es der Jahreszeit nicht.
+- Animation: Zielraten 30 (ruhig), 60 (Niederschlag, Sturm), 24 (sparsam); Schwellen in `MIN` müssen zu den Zeichenfunktionen passen. Weichzeichner (`backdrop-filter`) höchstens 12 px.
+- Zweitmeinung: Codex-CLI (`@openai/codex`, Anmeldung mit `codex login --device-auth`), `codex exec --sandbox read-only`. Installation gilt nur für den jeweiligen Container.
 - Neue Hintergrundfotos mit sichtbarem Wetter (Nebel, Schneefall, Regen) in `TAGS` im Scene-Modul eintragen (`<motiv>-<licht>[-<n>]` → `fog|snow|rain`).
 - Nutzerwünsche: kurz und präzise antworten, wenig Text und mehr Symbole in der App, nichts Persönliches im öffentlichen Repo.
-- Unklar: Wenn Nutzer ein Schneebild ohne Schnee sieht, Ort erfragen und Schwelle in `snowOnGround` (1 cm Schneehöhe, 0,3 cm Schneefall/24 h) prüfen.
+- Unklar: Wenn Nutzer ein Schneebild ohne Schnee sieht, Ort erfragen und Schwellen in `snowWhy` (3 cm Schneehöhe, 0,5 cm Schneefall/24 h) prüfen.
 
 ## Code-Namen
 
