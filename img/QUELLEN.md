@@ -4,6 +4,8 @@ Alle Fotos sind auf 900 × 1600 px zugeschnitten. Lichtstimmung im Dateinamen: 0
 
 - Quelle: Pexels (https://www.pexels.com/license/), freie Nutzung ohne Namensnennung.
 - Ausnahme: `spring-0.jpg` wurde mit Canva (KI-Bildgenerator) erzeugt.
+- Aus `summer-3`, `fields-3` und `suburb-2` wurde der fotografierte Mond wegretuschiert.
+- `moon.webp`: Mondscheibe aus https://www.pexels.com/photo/47367/, zugeschnitten, Helligkeit ausgeglichen.
 
 | Datei | Pexels-Foto |
 |---|---|

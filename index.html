@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
-<!-- Wetter – Version 4.3 vom 26.12.2026 -->
+<!-- Wetter – Version 4.4 vom 26.12.2026 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1836">
@@ -134,6 +134,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .dh .dt b{font-size:19px}
 .dh .rr{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--ink2)}
 .hero{flex:1;padding:10px 6px 24px;text-shadow:0 2px 20px rgba(0,0,0,.32)}
+.hero{position:relative}
+/* Mond: echtes Foto mit berechneter Phase, über dem Hintergrundfoto, unter der Wetter-Animation. Lage und Größe setzt placeMoon() */
+#moon{position:fixed;left:0;top:0;z-index:-3;pointer-events:none;opacity:0;transition:opacity .5s}
+#moon::before{content:"";position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(214,226,255,calc(var(--mg,0)*.42)) 28%,rgba(196,212,255,calc(var(--mg,0)*.13)) 46%,rgba(190,208,255,0) 70%)}
+#moon canvas{position:relative;display:block;width:100%;height:100%}
+body.pg-home #moon.on{opacity:var(--mo,1)}
+.mooncap{position:absolute;right:0;bottom:8px;border:0;background:none;padding:6px 4px;text-align:center;font-size:13.5px;font-weight:600;line-height:1.3;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.mooncap small{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.moonrow{display:flex;align-items:center;gap:18px;margin-top:16px;padding-top:16px;border-top:1px solid var(--hair)}
+.moonrow canvas{flex:none;width:92px;height:92px}
+.moonrow b{display:block;font-size:17px;font-weight:600}
+.moonrow .mt{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:6px;font-size:14px;color:var(--ink2)}
+.moonrow .mt span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .hdate{font-size:15px;color:var(--ink2)}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
 .temp{display:flex;align-items:flex-start;font-size:clamp(104px,34vw,150px);line-height:.9;font-weight:200;letter-spacing:-.045em}
@@ -403,6 +416,7 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
+<div id="moon" aria-hidden="true"><canvas id="moonC"></canvas></div>
 <div id="fig" aria-hidden="true"><div id="figBox"><img id="figImg" alt="" decoding="async" onerror="this.removeAttribute('src')"><i id="figTint"></i></div></div>
 <div id="wx" aria-hidden="true"></div>
 <div id="tint" aria-hidden="true"></div>
@@ -441,6 +455,7 @@ tr.today td:first-child{color:var(--ink);font-weight:600}
     <div class="cond" id="cond">Lade Wetter …</div>
     <div class="hl" id="hl"></div>
     <div><div class="status" id="status"></div></div>
+    <button class="mooncap" id="moonCap" data-act="pg" data-pg="sun" hidden></button>
   </section>
 
   <div class="dash" id="dash" hidden></div>
@@ -574,11 +589,13 @@ const Solar=(function(){
     if(p.alt>-1) p.alt+=0.017/Math.tan((p.alt+10.3/(p.alt+5.11))*RAD);
     return p;
   }
-  // Mond: niedrige Genauigkeit (ca. 1 Grad), genug für ein Bild
+  // Mond: Hauptglieder der Mondbahn, Genauigkeit rund 0,2 Grad (Auf- und Untergang auf wenige Minuten)
   function moonPos(ms,lat,lon){
     const n=ms/86400000+2440587.5-2451545.0;
     const L=218.316+13.176396*n, M=(134.963+13.064993*n)*RAD, F=(93.272+13.229350*n)*RAD;
-    const lam=(L+6.289*Math.sin(M))*RAD, bet=(5.128*Math.sin(F))*RAD;
+    const D=(297.850+12.190749*n)*RAD, G=(357.529+0.985600*n)*RAD, sn=Math.sin;
+    const lam=(L+6.289*sn(M)+1.274*sn(2*D-M)+0.658*sn(2*D)+0.214*sn(2*M)-0.185*sn(G)-0.114*sn(2*F)+0.059*sn(2*D-2*M)+0.057*sn(2*D-G-M)+0.053*sn(2*D+M)+0.046*sn(2*D-G)-0.041*sn(G-M)-0.035*sn(D)-0.030*sn(G+M))*RAD;
+    const bet=(5.128*sn(F)+0.281*sn(M+F)+0.278*sn(M-F)+0.173*sn(2*D-F)+0.055*sn(2*D-M+F)+0.046*sn(2*D-M-F)+0.033*sn(2*D+F))*RAD;
     const eps=(23.439-0.0000004*n)*RAD;
     const ra=Math.atan2(Math.sin(lam)*Math.cos(eps)-Math.tan(bet)*Math.sin(eps),Math.cos(lam));
     const dec=Math.asin(Math.sin(bet)*Math.cos(eps)+Math.cos(bet)*Math.sin(eps)*Math.sin(lam));
@@ -587,7 +604,29 @@ const Solar=(function(){
     const el=lam-sunLon(n);                      // Elongation
     p.k=(1-Math.cos(el))/2;                      // beleuchteter Anteil 0..1
     p.waxing=Math.sin(el)>0;                     // zunehmend
+    p.el=((el/RAD)%360+360)%360;                 // 0 Neumond, 90 zunehmender Halbmond, 180 Vollmond
     return p;
+  }
+  // Nächster Auf- und Untergang des Mondes ab ms (null, wenn in 26 Stunden keiner kommt)
+  function moonTimes(ms,lat,lon){
+    const up=t=>moonPos(t,lat,lon).alt+0.833,st=600000,r={rise:null,set:null};let a=up(ms);
+    for(let t=ms+st;t<=ms+156*st&&(r.rise==null||r.set==null);t+=st){
+      const b=up(t),k=a<0&&b>=0?'rise':a>=0&&b<0?'set':'';
+      if(k&&r[k]==null){let lo=t-st,hi=t;for(let i=0;i<7;i++){const m=(lo+hi)/2;if((up(m)>=0)===(k==='rise'))hi=m;else lo=m;}r[k]=hi;}
+      a=b;
+    }
+    return r;
+  }
+  // Nächster Zeitpunkt mit Elongation deg (0 Neumond, 180 Vollmond)
+  function moonNext(ms,deg){
+    const gap=t=>((deg-moonPos(t,0,0).el)%360+360)%360;let t=ms+gap(ms)/12.19*86400000;
+    for(let i=0;i<5;i++){let g=gap(t);if(g>180)g-=360;t+=g/12.19*86400000;}
+    return t;
+  }
+  // Blickrichtung am Himmel vom Mond zu einem Ziel: Winkel im Uhrzeigersinn ab „oben“ (Bogenmaß)
+  function bearing(m,alt,az){
+    const a=m.alt*RAD,b=alt*RAD,d=(az-m.az)*RAD;
+    return Math.atan2(Math.cos(b)*Math.sin(d),Math.sin(b)*Math.cos(a)-Math.cos(b)*Math.sin(a)*Math.cos(d));
   }
   function moonName(k,waxing){
     if(k<0.04) return 'Neumond'; if(k>0.96) return 'Vollmond';
@@ -595,7 +634,7 @@ const Solar=(function(){
     if(k<0.5) return waxing?'Zunehmende Sichel':'Abnehmende Sichel';
     return waxing?'Zunehmender Mond':'Abnehmender Mond';
   }
-  return {sunTimes,sunPos,moonPos,moonName};
+  return {sunTimes,sunPos,moonPos,moonName,moonTimes,moonNext,bearing};
 })();
 </script>
 <script id="scenes">
@@ -1000,7 +1039,7 @@ if(/[?&]dbg/.test(location.search))window.__Wx=Wx;
 'use strict';
 /* ---------- Einstellungen zum Anpassen ---------- */
 const CONFIG={
-  version:'4.3',
+  version:'4.4',
   datum:'26.12.2026',
   cacheMin:10,          // Wetterdaten so viele Minuten wiederverwenden
   homeAfterMin:3,        // nach so vielen Minuten ohne Bedienung zurück zur Startseite
@@ -1597,6 +1636,63 @@ function renderIce(){
     +'<div class="note">Gemessen wird die niedrigste Temperatur zwischen '+CONFIG.eisVon+' und '+CONFIG.eisBis+' Uhr. 0 °C oder kälter zählt als Eismorgen.</div>';
 }
 
+/* ---------- Mond: Foto der Vollmondscheibe, Schatten nach echter Phase und Lage am Himmel ---------- */
+const moonTex=new Image();let moonPx=null;
+moonTex.onload=()=>{try{const c=document.createElement('canvas'),n=c.width=c.height=moonTex.naturalWidth,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(moonTex,0,0);moonPx={n,d:x.getImageData(0,0,n,n).data};renderMoon(active());renderSun(active());}catch(e){}};
+function moonState(loc,ms){
+  const m=Solar.moonPos(ms,loc.lat,loc.lon),s=Solar.sunPos(ms,loc.lat,loc.lon);
+  // chi: Richtung zur Sonne (dort ist der Mond hell), q: Neigung der Mondscheibe
+  return {k:m.k,wax:m.waxing,alt:m.alt,sun:s.alt,chi:Solar.bearing(m,s.alt,s.az),q:Solar.bearing(m,loc.lat,0)};
+}
+function drawMoon(cv,size,st){
+  if(!moonPx||size<20)return;
+  const N=Math.round(size*Math.min(3,window.devicePixelRatio||1)),warm=Math.max(0,Math.min(1,(12-st.alt)/14))*(st.alt>-1?1:0);
+  const sig=[N,st.k.toFixed(3),st.chi.toFixed(2),st.q.toFixed(2),warm.toFixed(1)].join();
+  if(cv._sig===sig)return;cv._sig=sig;cv.width=cv.height=N;
+  const x=cv.getContext('2d'),im=x.createImageData(N,N),o=im.data,R=N/2-1,t=moonPx.d,tn=moonPx.n,tr=tn/2-2;
+  const sz=2*st.k-1,sp=Math.sqrt(Math.max(0,1-sz*sz)),sx=Math.sin(st.chi)*sp,sy=-Math.cos(st.chi)*sp,cq=Math.cos(st.q),sq=Math.sin(st.q);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const u=(i+.5-N/2)/R,v=(j+.5-N/2)/R,rr=u*u+v*v;if(rr>1.03)continue;
+    const r=Math.sqrt(rr),z=Math.sqrt(Math.max(0,1-rr)),l=u*sx+v*sy+z*sz;
+    let b=Math.max(0,Math.min(1,(l+.02)/.3));b=b*(2-b);           // weiche Schattengrenze
+    const tu=(u*cq+v*sq)*.97,tv=(-u*sq+v*cq)*.97,p=(Math.max(0,Math.min(tn-1,Math.round(tn/2+tv*tr)))*tn+Math.max(0,Math.min(tn-1,Math.round(tn/2+tu*tr))))*4;
+    const g=Math.min(255,t[p]*1.16),e=g*.2,a=Math.max(0,Math.min(1,(1-r)*R+.5)),q=(j*N+i)*4;   // e: schwaches Erdlicht auf der dunklen Seite
+    o[q]=g*b+e*.75*(1-b);o[q+1]=g*b*(1-.13*warm)+e*.88*(1-b);o[q+2]=g*b*(.97-.36*warm)+e*1.15*(1-b);o[q+3]=255*a*(.5+.5*b);
+  }
+  x.putImageData(im,0,0);
+}
+/* Startseite: nach Sonnenuntergang. Steht der Mond noch unter dem Horizont, erscheint er klein und blass mit Aufgangszeit. */
+function renderMoon(loc){
+  const box=$('moon'),cap=$('moonCap'),ms=nowMs(),st=moonState(loc,ms),night=!!locs.length&&st.sun<-.833;
+  box.classList.toggle('on',night);cap.hidden=!night;
+  $('hIcon').style.visibility='';
+  if(!night)return;
+  if(!moonTex.src)moonTex.src='img/moon.webp';
+  const up=st.alt>-.833,tm=Solar.moonTimes(ms,loc.lat,loc.lon),t=up?tm.set:tm.rise;
+  const h='<span>'+Solar.moonName(st.k,st.wax)+'</span><small>'+Math.round(st.k*100)+' %'+(t!=null?' · '+DI(up?DIC.set:DIC.rise,15)+hm(t,loc.tz):'')+'</small>';
+  if(cap._h!==h){cap.innerHTML=cap._h=h;cap.setAttribute('aria-label',Solar.moonName(st.k,st.wax)+', '+Math.round(st.k*100)+' Prozent beleuchtet'+(t!=null?', '+(up?'Untergang ':'Aufgang ')+hm(t,loc.tz)+' Uhr':''));}
+  // Bewölkung dämpft, in der Dämmerung blendet er ein
+  const env=sceneEnvFor(loc,ms),dusk=Math.max(.45,Math.min(1,(-st.sun)/6)),cl=1-.45*Math.max(0,env.cover-.3)/.7;
+  box.style.setProperty('--mo',(up?dusk*cl:.5).toFixed(2));
+  box.style.setProperty('--mg',(up?(.25+.75*st.k)*dusk*(st.k<.02?0:1):0).toFixed(2));
+  placeMoon(st,up);
+}
+function placeMoon(st,up){
+  const pg=PAGES[0].getBoundingClientRect(),hero=$('hero').getBoundingClientRect(),cap=$('moonCap').getBoundingClientRect(),ic=$('hIcon').getBoundingClientRect();
+  // Klarer Himmel: der echte Mond ersetzt das gezeichnete Mondsymbol
+  const clear=!!W&&up&&curOf(W.d).weather_code===0;$('hIcon').style.visibility=clear?'hidden':'';
+  const cx=Math.min(cap.left+cap.width/2,hero.right-58);
+  let top=clear?ic.top:ic.height?ic.bottom+6:ic.top,size=0;
+  for(let n=0;n<4;n++){
+    size=Math.min(up?132:64,cap.top-4-top);let hit=0;
+    for(const el of [$('cond'),...$('hl').children]){const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();if(b.width&&b.right>cx-size/2-6&&b.bottom>top&&b.top<cap.top)hit=Math.max(hit,b.bottom+4);}
+    if(!hit)break;top=hit;
+  }
+  const box=$('moon');if(size<34){box.classList.remove('on');$('hIcon').style.visibility='';return;}
+  box.style.width=box.style.height=size+'px';
+  box.style.transform='translate('+Math.round(cx-size/2-pg.left)+'px,'+Math.round(clear?Math.max(top,(top+cap.top-size)/2):cap.top-2-size)+'px)';
+  drawMoon($('moonC'),size,st);
+}
 function arcSvg(frac){
   const P0=[20,92],P1=[90,-8],P2=[230,-8],P3=[300,92];
   const bz=t=>{const u=1-t;return [u*u*u*P0[0]+3*u*u*t*P1[0]+3*u*t*t*P2[0]+t*t*t*P3[0],u*u*u*P0[1]+3*u*u*t*P1[1]+3*u*t*t*P2[1]+t*t*t*P3[1]];};
@@ -1610,7 +1706,11 @@ function renderSun(loc){
   const yd=addDays(p.y,p.m,p.d,-1),td=addDays(p.y,p.m,p.d,1);
   const sy=Solar.sunTimes(yd.y,yd.m,yd.d,loc.lat,loc.lon),st=Solar.sunTimes(td.y,td.m,td.d,loc.lat,loc.lon);
   const el=$('cSun'),mp=Solar.moonPos(now,loc.lat,loc.lon);
-  const moon=`<div class="note">Mond: ${Solar.moonName(mp.k,mp.waxing)}, ${Math.round(mp.k*100)} % beleuchtet.</div>`;
+  const mt=Solar.moonTimes(now,loc.lat,loc.lon),mv=[['rise',mt.rise],['set',mt.set]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]).map(x=>`<span aria-label="${x[0]==='rise'?'Aufgang':'Untergang'} ${hm(x[1],tz)} Uhr">${DI(DIC[x[0]],18)}${hm(x[1],tz)}</span>`).join('');
+  const day=t=>new Intl.DateTimeFormat('de-DE',{timeZone:tz,weekday:'short',day:'numeric',month:'short'}).format(t),ph=[['Vollmond',Solar.moonNext(now,180)],['Neumond',Solar.moonNext(now,0)]].sort((a,b)=>a[1]-b[1]).map(x=>`<span>${x[0]} ${day(x[1])}</span>`).join('');
+  const moon=`<div class="moonrow"><canvas id="moonS" aria-hidden="true"></canvas><div><b>${Solar.moonName(mp.k,mp.waxing)} · ${Math.round(mp.k*100)} %</b><div class="mt">${mv}</div><div class="mt">${ph}</div></div></div>`;
+  if(!moonTex.src)moonTex.src='img/moon.webp';
+  setTimeout(()=>{const c=$('moonS');if(c)drawMoon(c,92,moonState(loc,now));},0);
   if(s.rise==null||s.set==null){el.innerHTML=ch('sun','Sonne und Mond')+'<div class="lead">Heute gibt es hier keinen Sonnenauf- oder -untergang (Polartag oder Polarnacht).</div><div style="margin-top:12px"><button class="linkbtn" data-act="openYear">Jahresübersicht</button></div>'+moon;return;}
   let head,frac=null;
   if(now<s.rise)head='Sonnenaufgang um '+hm(s.rise,tz)+' Uhr';
@@ -1639,7 +1739,7 @@ function renderFoot(){$('foot').innerHTML='Wetterdaten: Open-Meteo.com. Fotos: P
 function renderAll(){
   const loc=active();loc.tz=safeTz(loc.tz||Intl.DateTimeFormat().resolvedOptions().timeZone);
   renderScene();renderHero(loc);renderDash(loc);renderHourly();renderDaily();renderClothes();renderDetails();renderIce();renderSun(loc);renderPhoto(loc);renderFoot();
-  updatePages();
+  updatePages();renderMoon(loc);
 }
 let lastTry=0;
 async function refresh(force){
@@ -2010,7 +2110,7 @@ function tick(){
   if((!W||nowMs()-W.t>CONFIG.autoRefreshMin*60e3)&&Date.now()-lastTry>5*60e3){refresh(false);return;}
   const p=parts(nowMs(),loc.tz),hk=p.d+'-'+p.h;
   if(hk!==lastHour){lastHour=hk;if(W&&!usable(W.d))W=null;renderAll();return;}
-  renderScene();renderHero(loc);renderDash(loc);renderSun(loc);renderPhoto(loc);
+  renderScene();renderHero(loc);renderDash(loc);renderSun(loc);renderPhoto(loc);renderMoon(loc);
 }
 setInterval(tick,60000);
 /* ---------- Seiten (seitlich wischen) ---------- */
@@ -2057,7 +2157,8 @@ PAGER.addEventListener('scroll',()=>{
   requestAnimationFrame(()=>{pgTick=false;const v=visPages(),i=Math.round(PAGER.scrollLeft/Math.max(1,PAGER.clientWidth)),p=v[Math.min(v.length-1,Math.max(0,i))];if(p&&p.dataset.pg!==curPg)setCur(p.dataset.pg);});
 },{passive:true});
 PAGES.forEach(p=>p.addEventListener('scroll',()=>{if(p.dataset.pg===curPg)barSolid();},{passive:true}));
-window.addEventListener('resize',()=>goPage(curPg,false));
+window.addEventListener('resize',()=>{goPage(curPg,false);renderMoon(active());});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>renderMoon(active()));
 document.addEventListener('keydown',e=>{
   if((e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||SHEETS[location.hash]||!$('shSetup').hidden)return;
   if(/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
